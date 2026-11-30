@@ -111,9 +111,17 @@ async function single(family, seed) {
 
 // Progreso: state/meta.json (motor) + un archivo por lote en state/lots/ (así 1 000 000 de escenas no reescriben un
 // único archivo enorme en cada lote).
-function loadState(hash) {
-  fs.mkdirSync(STATE, { recursive: true }); fs.mkdirSync(FAIL, { recursive: true });
+// readOnly (--summary): nunca borra nada; si el motor cambió, resume el progreso guardado avisando de ello.
+function loadState(hash, readOnly) {
+  if (!readOnly) { fs.mkdirSync(STATE, { recursive: true }); fs.mkdirSync(FAIL, { recursive: true }); }
   let meta = null; try { meta = JSON.parse(fs.readFileSync(path.join(STATE, 'meta.json'), 'utf8')); } catch (e) {}
+  if (readOnly) {
+    if (!meta) return { engine: hash, lots: {}, stress: {} };
+    if (meta.engine !== hash) console.log('Aviso: el progreso guardado es del motor ' + meta.engine + ' (actual ' + hash + ').');
+    const st = { engine: meta.engine, started: meta.started, lots: {}, stress: meta.stress || {} }, dir = path.join(STATE, 'lots');
+    if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) st.lots[f.replace(/\.json$/, '').replace('_', ':')] = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    return st;
+  }
   if (!meta || meta.engine !== hash) { fs.rmSync(path.join(STATE, 'lots'), { recursive: true, force: true }); meta = { engine: hash, started: new Date().toISOString(), stress: {} }; fs.writeFileSync(path.join(STATE, 'meta.json'), JSON.stringify(meta)); }
   fs.mkdirSync(path.join(STATE, 'lots'), { recursive: true });
   const st = { engine: meta.engine, started: meta.started, lots: {}, stress: meta.stress || {} };
@@ -185,7 +193,7 @@ function summarize(st, pilot) {
 (async () => {
   if (opt('reset')) { fs.rmSync(STATE, { recursive: true, force: true }); fs.rmSync(FAIL, { recursive: true, force: true }); console.log('Progreso borrado.'); return; }
   if (opt('family') && opt('seed') !== null) return single(opt('family'), +opt('seed'));
-  if (opt('summary')) { const st = loadState(engineHash()), s = summarize(st, true); fs.writeFileSync(path.join(OUT, opt('summary') !== true ? opt('summary') : SUMMARY), JSON.stringify(s, null, 1)); return; }
+  if (opt('summary')) { const st = loadState(engineHash(), true), s = summarize(st, true); fs.writeFileSync(path.resolve(OUT, opt('summary') !== true ? opt('summary') : SUMMARY), JSON.stringify(s, null, 1)); return; }
   const s = await battery(!!opt('pilot'));
   process.exitCode = s.escenasConFallo || s.determinismoFallido ? 1 : 0;
 })();

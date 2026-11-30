@@ -765,6 +765,7 @@
       }
       return false;
     }
+    function inside(px, py) { return px >= 0 && px <= scene.width && py >= 0 && py <= scene.height && (w.sides || w.floor || w.ceiling); }
     function emit(k) {
       for (var i = 0; i < emitters.length; i++) {
         var em = emitters[i], e = em.def, f = at(e.track, k), x = f[0], y = f[1], angle = f[2], rate = f[3], speed = f[4], spread = f[5], width = f[6];
@@ -793,6 +794,16 @@
           var body = world.createBody({ type: 'dynamic', position: Vec2(px / PPM, py / PPM), angle: e.randomRotation ? r() * Math.PI * 2 : 0, linearDamping: drag, angularDamping: drag });
           var n = attach(body, scalePieces(em.built[which], size), masses.material((e.materials && e.materials[which]) || e.material));
           if (!n) { world.destroyBody(body); continue; }
+          // Con el emisor dentro de la composición cerrada, la partícula nace entera dentro: un emisor ancho o pegado al
+          // borde la creaba medio metida en la pared, y Box2D la expulsaba hacia fuera (hasta 30 px más allá del borde).
+          if (inside(px, py)) {
+            var bb = null;
+            for (var fx0 = body.getFixtureList(); fx0; fx0 = fx0.getNext()) { var ab = fx0.getAABB(0); bb = bb ? [Math.min(bb[0], ab.lowerBound.x), Math.min(bb[1], ab.lowerBound.y), Math.max(bb[2], ab.upperBound.x), Math.max(bb[3], ab.upperBound.y)] : [ab.lowerBound.x, ab.lowerBound.y, ab.upperBound.x, ab.upperBound.y]; }
+            var Wm = scene.width / PPM, Hm = scene.height / PPM, sx = 0, sy = 0;
+            if (bb && w.sides && bb[2] - bb[0] < Wm) { if (bb[0] < 0) sx = -bb[0]; else if (bb[2] > Wm) sx = Wm - bb[2]; }
+            if (bb && bb[3] - bb[1] < Hm) { if (w.ceiling && bb[1] < 0) sy = -bb[1]; else if (w.floor && bb[3] > Hm) sy = Hm - bb[3]; }
+            if (sx || sy) { var bp = body.getPosition(); body.setPosition(Vec2(bp.x + sx, bp.y + sy)); px += sx * PPM; py += sy * PPM; }
+          }
           // Dos partículas no pueden nacer una dentro de otra en el mismo fotograma: Box2D las separaba de golpe (una
           // «explosión» falsa y, con letras de 12 piezas, segundos por fotograma). La que no cabe espera al siguiente
           // fotograma; si tampoco cabe entonces, el emisor no da más de sí (no se acumulan atrasos).

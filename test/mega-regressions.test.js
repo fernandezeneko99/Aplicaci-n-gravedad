@@ -181,3 +181,19 @@ test('M17 · «D» en escalera: las piezas cubren cada vértice del contorno (�
     assert.ok(d <= 0.8, 'vértice (' + p + ') a ' + d.toFixed(2) + ' px');
   }
 });
+
+// M20: un emisor ancho junto al techo hacía nacer cajas medio metidas en la pared; Box2D las expulsaba hacia fuera
+// (particulasFormas 15828: 7,5 px por encima del techo; 35 de 52 escenas con partículas fuera de la caja cerrada).
+test('M20 · emisor pegado al borde de una composición cerrada: las partículas nacen enteras dentro', () => {
+  const scene = { fps: 50, frames: 30, width: 640, height: 360, world: { gravity: 2646, floor: true, sides: true, ceiling: true, quality: 120 },
+    bodies: [], emitters: [{ id: 'e0', max: 16, seed: 264170, size: 1.47, sizeVariation: 0.77, speedVariation: 0.38, from: 6,
+      shapes: [{ kind: 'box', w: 16.4, h: 13.5 }], materials: [{ density: 1.7, friction: 0.88, restitution: 0.13 }],
+      track: [[187.1, 36.8, 45.6, 110.1, 59.3, 53.7, 87.4]] }] };
+  const res = Sim.run(scene);
+  assert.ok(res.particles.length > 5);
+  for (const p of res.particles) {
+    const ps = L.pieces(scene.emitters[0].shapes[0]);
+    const ex = L.extent(L.place(ps, p.data[0], p.data[1], p.data[2], p.scale));
+    assert.ok(ex.y0 >= -0.5 && ex.x0 >= -0.5 && ex.x1 <= 640.5 && ex.y1 <= 360.5, 'e0#' + p.index + ' nace fuera: ' + [ex.x0, ex.y0, ex.x1, ex.y1].map((v) => v.toFixed(1)));
+  }
+});
