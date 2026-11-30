@@ -375,6 +375,23 @@
 
   // ---------- Formas → fixtures ----------
   // shape: {kind:'circle', x,y,r} | {kind:'box', x,y,w,h} | {kind:'poly', contours:[...]} | {kind:'stroke', paths:[{points,closed}], thickness}
+  function orientedBox(contours) {
+    var pts = [], i, mx = 0, my = 0;
+    contours.forEach(function (c) { (c || []).forEach(function (p) { if (isFinite(p[0]) && isFinite(p[1])) pts.push([+p[0], +p[1]]); }); });
+    if (pts.length < 2) return null;
+    for (i = 0; i < pts.length; i++) { mx += pts[i][0]; my += pts[i][1]; }
+    mx /= pts.length; my /= pts.length;
+    var sxx = 0, syy = 0, sxy = 0;
+    for (i = 0; i < pts.length; i++) { var dx = pts[i][0] - mx, dy = pts[i][1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+    var th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th), a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (i = 0; i < pts.length; i++) { var qx = pts[i][0] - mx, qy = pts[i][1] - my, a = qx * ux + qy * uy, b = -qx * uy + qy * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
+    if (a1 - a0 < 1e-6 && b1 - b0 < 1e-6) return null;
+    if (a1 - a0 < 1) { var ca = (a0 + a1) / 2; a0 = ca - 0.5; a1 = ca + 0.5; }
+    if (b1 - b0 < 1) { var cb = (b0 + b1) / 2; b0 = cb - 0.5; b1 = cb + 0.5; }
+    var at = function (a, b) { return [mx + a * ux - b * uy, my + a * uy + b * ux]; };
+    return [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)];
+  }
+
   function buildPieces(shape) {
     if (!shape) throw Error('Cuerpo sin forma.');
     if (shape.kind === 'circle') return { circle: { x: shape.x || 0, y: shape.y || 0, r: Math.max(0.5, shape.r) }, pieces: [], warnings: [] };
@@ -386,6 +403,12 @@
     var res = decompose(shape.contours || [], shape.tolerance);
     // Relleno con trazo (o máscara expandida): se añaden las cajas del trazo, que sobresalen medio grosor.
     if (shape.strokes && shape.strokes.paths && shape.strokes.paths.length) res.pieces = res.pieces.concat(strokeBoxes(shape.strokes.paths, shape.strokes.thickness));
+    // Una forma visible demasiado fina para trocearla («/» de 14 px, 0,4 px de grosor) se quedaba sin piezas y el cuerpo
+    // desaparecía de la simulación: se usa su caja orientada (eje principal), de al menos 1 px de grosor.
+    if (!res.pieces.length) {
+      var visible = 0; (shape.contours || []).forEach(function (c) { if (c && c.length >= 3) visible += Math.abs(area(c)); });
+      var ob = visible >= 0.5 ? orientedBox(shape.contours || []) : null; if (ob) res.pieces = [ob];
+    }
     return res;
   }
 
@@ -663,7 +686,24 @@
     var gWorld = world.getGravity(), vThreshold = planck.Settings.velocityThreshold, stepId = 0, gLen = Math.sqrt(world.getGravity().x * world.getGravity().x + world.getGravity().y * world.getGravity().y);
     // Energía cinética (traslación + giro) de un cuerpo dinámico, en J (unidades de Box2D).
     function kinetic(b) { var v = b.getLinearVelocity(), w = b.getAngularVelocity(), m = b.getMass(), lc = b.getLocalCenter(), I = b.getInertia() - m * (lc.x * lc.x + lc.y * lc.y); return 0.5 * m * (v.x * v.x + v.y * v.y) + 0.5 * I * w * w; }
+    function potential(b) { var c = b.getWorldCenter(); return -b.getMass() * (gWorld.x * c.x + gWorld.y * c.y); }
     function rememberKE(b) { if (b.isDynamic() && b.gravedadKEStep !== stepId) { b.gravedadKE = kinetic(b); b.gravedadKEStep = stepId; } }
+    // Tras el subpaso: un cuerpo que ha rebotado contra algo fijo no acaba con más energía mecánica (cinética + potencial)
+    // de la que tenía al empezarlo. El límite por contacto no bastaba: con dos contactos a la vez y el paso de impacto
+    // (TOI) de Box2D, un trazo con rebote 1 salía del bote un 1,4 % más rápido y girando (28 px por encima de su salida).
+    var bouncedBodies = [];
+    function settleBounces() {
+      for (var i = 0; i < bouncedBodies.length; i++) {
+        var b = bouncedBodies[i];
+        if (b.gravedadE0Step !== stepId || b.getJointList() || b.gravedadForced === stepId) continue;
+        var other = false;
+        for (var ce = b.getContactList(); ce && !other; ce = ce.next) if (ce.contact.isTouching() && !ce.other.isStatic()) other = true;
+        if (other) continue;
+        var ke = kinetic(b), room = b.gravedadE0 - potential(b);
+        if (ke > room + 1e-9 && ke > 0) { var f = Math.sqrt(Math.max(0, room) / ke), v = b.getLinearVelocity(); b.setLinearVelocity(Vec2(v.x * f, v.y * f)); b.setAngularVelocity(b.getAngularVelocity() * f); }
+      }
+      bouncedBodies.length = 0;
+    }
     world.on('pre-solve', function (contact) {
       var fA = contact.getFixtureA(), fB = contact.getFixtureB(), e = Math.max(fA.gravedadE || 0, fB.gravedadE || 0);
       contact.gravedadBounce = null;
@@ -710,6 +750,7 @@
       if (!bounced) return;
       var dyn = bA.isDynamic() && !bB.isDynamic() ? bA : bB.isDynamic() && !bA.isDynamic() ? bB : null;
       if (!dyn || dyn.gravedadKEStep !== stepId) return;
+      if (dyn.gravedadBounced !== stepId) { dyn.gravedadBounced = stepId; bouncedBodies.push(dyn); }
       var v = dyn.getLinearVelocity(), now = kinetic(dyn), allowed = dyn.gravedadKE + dyn.getMass() * gLen * Math.sqrt(v.x * v.x + v.y * v.y) * dt + 1e-12;
       if (now > allowed) { var k2 = Math.sqrt(allowed / now); dyn.setLinearVelocity(Vec2(v.x * k2, v.y * k2)); dyn.setAngularVelocity(dyn.getAngularVelocity() * k2); }
     });
@@ -839,7 +880,7 @@
           var m = body.getMass() * strength * fall, ax, ay;
           if (type === 'attract') { if (d < 1e-4) continue; ax = dx / d; ay = dy / d; }
           else { ax = Math.cos(fa); ay = Math.sin(fa); }
-          body.applyForceToCenter(Vec2(ax * m, ay * m), true);
+          body.applyForceToCenter(Vec2(ax * m, ay * m), true); body.gravedadForced = stepId + 1;
         }
       }
     }
@@ -921,7 +962,7 @@
       var cause = governedIds.filter(anchored)[0];
       if (cause) warnings.push({ id: cause, code: 'velocidad-limitada', limit: vmax * PPM, others: governedIds.length - 1 });
     }
-    function remember() { for (var i = 0; i < live.length; i++) { var b = live[i].body, p = b.getPosition(); before[i] = b.getType() === 'dynamic' ? [b, p.x, p.y] : null; } }
+    function remember() { for (var i = 0; i < live.length; i++) { var b = live[i].body, p = b.getPosition(); before[i] = b.getType() === 'dynamic' ? [b, p.x, p.y] : null; if (before[i]) { b.gravedadE0 = kinetic(b) + potential(b); b.gravedadE0Step = stepId + 1; } } }
     function govern() {
       for (var i = 0; i < live.length; i++) {
         var b = live[i].body;
@@ -962,7 +1003,7 @@
         drive(k);
         guardTunneling();
         current = k + 1;
-        for (var s = 0; s < sub; s++) { applyForces(k); remember(); stepId++; world.step(dt, 8, 3); govern(); }
+        for (var s = 0; s < sub; s++) { applyForces(k); remember(); stepId++; world.step(dt, 8, 3); settleBounces(); govern(); }
         for (i = 0; i < live.length; i++) {
           var q = live[i].body.getPosition();
           if (!isFinite(q.x) || !isFinite(q.y)) throw Error('La simulación se volvió inestable. Revisa tamaños y fuerzas extremas.');

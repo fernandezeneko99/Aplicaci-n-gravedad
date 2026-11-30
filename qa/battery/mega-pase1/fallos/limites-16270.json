@@ -1,0 +1,65 @@
+{
+ "family": "limites",
+ "seed": 16270,
+ "engine": "268494606012f7b2",
+ "fails": [
+  {
+   "check": "penetración",
+   "expected": "≤ 17.10 px",
+   "observed": "b0↔b1 23.03 px",
+   "frame": 37
+  }
+ ],
+ "scene": {
+  "fps": 24,
+  "frames": 74,
+  "width": 4000,
+  "height": 4000,
+  "world": {
+   "gravity": 7261.277737561613,
+   "gravityAngle": -150.56393581442535,
+   "floor": true,
+   "sides": true,
+   "ceiling": true,
+   "quality": 240
+  },
+  "bodies": [
+   {
+    "id": "b0",
+    "type": "dynamic",
+    "pose": {
+     "x": 3914.930002793208,
+     "y": 3686.9737626234564,
+     "a": 0
+    },
+    "shape": {
+     "kind": "box",
+     "w": 169.1399944135837,
+     "h": 243.2469266436814
+    },
+    "material": {
+     "friction": 0.5517047150060534,
+     "restitution": 0.1662121610250324
+    }
+   },
+   {
+    "id": "b1",
+    "type": "dynamic",
+    "pose": {
+     "x": 545.2625395231124,
+     "y": 1402.1632529306107,
+     "a": 0
+    },
+    "shape": {
+     "kind": "circle",
+     "r": 353.2843900777959
+    },
+    "material": {
+     "friction": 0.5763718914240599,
+     "restitution": 0.12005084033589809
+    }
+   }
+  ]
+ },
+ "repetir": "node tools/battery/run.js --suite mega --family limites --seed 16270"
+}

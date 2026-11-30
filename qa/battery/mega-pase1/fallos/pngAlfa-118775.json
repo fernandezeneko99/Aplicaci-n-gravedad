@@ -1,0 +1,15 @@
+{
+ "family": "pngAlfa",
+ "seed": 118775,
+ "engine": "268494606012f7b2",
+ "fails": [
+  {
+   "check": "descomposición cubre el contorno",
+   "expected": "cada vértice a ≤ 1.3 px de una pieza",
+   "observed": "texto 33×54 tipo 3/4: vértice (3.4, 2.5) a 1.41 px",
+   "frame": null
+  }
+ ],
+ "scene": null,
+ "repetir": "node tools/battery/run.js --suite mega --family pngAlfa --seed 118775"
+}

@@ -1,0 +1,95 @@
+{
+ "family": "rebote",
+ "seed": 140058,
+ "engine": "268494606012f7b2",
+ "fails": [
+  {
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  }
+ ],
+ "scene": {
+  "fps": 12,
+  "frames": 240,
+  "width": 360,
+  "height": 360,
+  "world": {
+   "gravity": 1568.6424287268892,
+   "floor": true,
+   "sides": true,
+   "quality": 960,
+   "wallBounce": 0.008904531714506447
+  },
+  "bodies": [
+   {
+    "id": "b",
+    "type": "dynamic",
+    "pose": {
+     "x": 180,
+     "y": 96.50541022326799,
+     "a": 303.8089573010802
+    },
+    "shape": {
+     "kind": "poly",
+     "contours": [
+      [
+       [
+        -0.5801252142821507,
+        -5.946283446392044
+       ],
+       [
+        0.5801252142821507,
+        -5.946283446392044
+       ],
+       [
+        0.5801252142821507,
+        -5.0760956249688185
+       ],
+       [
+        0.29006260714107535,
+        -5.0760956249688185
+       ],
+       [
+        0.29006260714107535,
+        -4.7860330178277435
+       ],
+       [
+        -0.29006260714107535,
+        -4.7860330178277435
+       ]
+      ],
+      [
+       [
+        -0.29006260714107535,
+        4.7860330178277435
+       ],
+       [
+        0.5801252142821507,
+        5.0760956249688185
+       ],
+       [
+        0.5801252142821507,
+        5.946283446392044
+       ],
+       [
+        0.29006260714107535,
+        5.946283446392044
+       ],
+       [
+        -0.5801252142821507,
+        5.946283446392044
+       ]
+      ]
+     ]
+    },
+    "material": {
+     "restitution": 0.008904531714506447,
+     "friction": 0.8883043385576457
+    }
+   }
+  ]
+ },
+ "repetir": "node tools/battery/run.js --suite mega --family rebote --seed 140058"
+}

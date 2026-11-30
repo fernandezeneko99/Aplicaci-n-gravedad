@@ -1,0 +1,190 @@
+{
+ "family": "particulasFormas",
+ "seed": 58429,
+ "engine": "268494606012f7b2",
+ "fails": [
+  {
+   "check": "contención de partículas",
+   "expected": "dentro (±10.8 px)",
+   "observed": "e1#11 sale 19.1 px",
+   "frame": 22
+  }
+ ],
+ "scene": {
+  "fps": 60,
+  "frames": 48,
+  "width": 640,
+  "height": 360,
+  "overfilled": false,
+  "world": {
+   "gravity": 2332.653321325779,
+   "gravityAngle": 0,
+   "floor": true,
+   "sides": true,
+   "ceiling": true,
+   "quality": 120,
+   "airDrag": 0
+  },
+  "bodies": [
+   {
+    "id": "cubo",
+    "type": "static",
+    "pose": {
+     "x": 320,
+     "y": 288,
+     "a": 0
+    },
+    "shape": {
+     "kind": "stroke",
+     "thickness": 7.2,
+     "paths": [
+      {
+       "points": [
+        [
+         -128,
+         -54
+        ],
+        [
+         -128,
+         36
+        ],
+        [
+         128,
+         36
+        ],
+        [
+         128,
+         -54
+        ]
+       ],
+       "closed": false
+      }
+     ]
+    }
+   }
+  ],
+  "emitters": [
+   {
+    "id": "e0",
+    "max": 21,
+    "lifetime": 0,
+    "seed": 929339,
+    "from": 2,
+    "size": 0.6092104350682348,
+    "sizeVariation": 0,
+    "speedVariation": 0.4396433443762362,
+    "spin": 0,
+    "randomRotation": false,
+    "shapes": [
+     {
+      "kind": "poly",
+      "contours": [
+       [
+        [
+         22.928650561606922,
+         0
+        ],
+        [
+         -8.799301979388218,
+         15.240838099441792
+        ],
+        [
+         -8.112163427392877,
+         -14.05067921554653
+        ]
+       ]
+      ]
+     }
+    ],
+    "materials": [
+     {
+      "density": 0.6010591810336336,
+      "friction": 0.28183192829601467,
+      "restitution": 0.12602230121847244
+     }
+    ],
+    "track": [
+     [
+      298.23592180013657,
+      66.03108102455735,
+      -82.64215492643416,
+      31.746930009685457,
+      1232.18610486947,
+      6.45533231087029,
+      174.78587937355042
+     ]
+    ]
+   },
+   {
+    "id": "e1",
+    "max": 14,
+    "lifetime": 0.8971207951195537,
+    "seed": 883736,
+    "from": 6,
+    "size": 1.2409288182388991,
+    "sizeVariation": 0,
+    "speedVariation": 0.0032514806371182203,
+    "spin": 0,
+    "randomRotation": true,
+    "shapes": [
+     {
+      "kind": "stroke",
+      "thickness": 3.9157436984751866,
+      "paths": [
+       {
+        "points": [
+         [
+          -15.072262609843165,
+          -15.072262609843165
+         ],
+         [
+          -15.072262609843165,
+          15.072262609843165
+         ],
+         [
+          15.072262609843165,
+          15.072262609843165
+         ],
+         [
+          15.072262609843165,
+          -15.072262609843165
+         ]
+        ],
+        "closed": false
+       }
+      ]
+     },
+     {
+      "kind": "box",
+      "w": 57.68677153182216,
+      "h": 82.36892962189962
+     }
+    ],
+    "materials": [
+     {
+      "density": 2.217356813023798,
+      "friction": 0.80323581607081,
+      "restitution": 0.08237687477376313
+     },
+     {
+      "density": 0.5561992370057851,
+      "friction": 0.6070306329056621,
+      "restitution": 0.13672843489330264
+     }
+    ],
+    "track": [
+     [
+      144.98499435186386,
+      41.881408385932446,
+      -143.061977410689,
+      58.467350349528715,
+      938.216729206033,
+      42.48946658335626,
+      73.43208758533001
+     ]
+    ]
+   }
+  ]
+ },
+ "repetir": "node tools/battery/run.js --suite mega --family particulasFormas --seed 58429"
+}

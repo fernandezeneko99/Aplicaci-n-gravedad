@@ -1,0 +1,144 @@
+{
+ "family": "particulasFormas",
+ "seed": 33899,
+ "engine": "268494606012f7b2",
+ "fails": [
+  {
+   "check": "contención de partículas",
+   "expected": "dentro (±5.5 px)",
+   "observed": "e1#20 sale 6.0 px",
+   "frame": 13
+  }
+ ],
+ "scene": {
+  "fps": 30,
+  "frames": 15,
+  "width": 640,
+  "height": 360,
+  "overfilled": false,
+  "world": {
+   "gravity": 1563.0596629343927,
+   "gravityAngle": -57.63155079446733,
+   "floor": true,
+   "sides": true,
+   "ceiling": true,
+   "quality": 240,
+   "airDrag": 1.109377873595804
+  },
+  "bodies": [
+   {
+    "id": "cubo",
+    "type": "static",
+    "pose": {
+     "x": 320,
+     "y": 288,
+     "a": 0
+    },
+    "shape": {
+     "kind": "stroke",
+     "thickness": 7.2,
+     "paths": [
+      {
+       "points": [
+        [
+         -128,
+         -54
+        ],
+        [
+         -128,
+         36
+        ],
+        [
+         128,
+         36
+        ],
+        [
+         128,
+         -54
+        ]
+       ],
+       "closed": false
+      }
+     ]
+    }
+   }
+  ],
+  "emitters": [
+   {
+    "id": "e0",
+    "max": 24,
+    "lifetime": 1.7848758238367735,
+    "seed": 320355,
+    "from": 8,
+    "to": 35,
+    "size": 1.0724231775384396,
+    "sizeVariation": 0.3215919218957424,
+    "speedVariation": 0.22585528250783682,
+    "spin": 0,
+    "randomRotation": false,
+    "shapes": [
+     {
+      "kind": "circle",
+      "r": 2.0526954252272844
+     }
+    ],
+    "materials": [
+     {
+      "density": 1.2353446574416012,
+      "friction": 0.6967492701951414,
+      "restitution": 0.25595472841523587
+     }
+    ],
+    "track": [
+     [
+      481.36009895801544,
+      116.5163597278297,
+      -88.82344490848482,
+      50.08614447317086,
+      442.85974209196866,
+      39.36788630671799,
+      149.57984215021133
+     ]
+    ]
+   },
+   {
+    "id": "e1",
+    "max": 93,
+    "lifetime": 0,
+    "seed": 535546,
+    "from": 2,
+    "size": 1.086077787913382,
+    "sizeVariation": 0.7617963878437877,
+    "speedVariation": 0.27623280812986195,
+    "spin": 0,
+    "randomRotation": false,
+    "shapes": [
+     {
+      "kind": "box",
+      "w": 32.89978014933877,
+      "h": 26.501914251591046
+     }
+    ],
+    "materials": [
+     {
+      "density": 1.4228508739033714,
+      "friction": 0.6660607252269983,
+      "restitution": 0.8709755786228925
+     }
+    ],
+    "track": [
+     [
+      153.39180862903595,
+      50.86011362448335,
+      176.3480433449149,
+      104.56853962270543,
+      217.13280875701457,
+      103.05399265140295,
+      185.34862898290157
+     ]
+    ]
+   }
+  ]
+ },
+ "repetir": "node tools/battery/run.js --suite mega --family particulasFormas --seed 33899"
+}

@@ -1,0 +1,66 @@
+{
+ "family": "limites",
+ "seed": 89140,
+ "engine": "268494606012f7b2",
+ "fails": [
+  {
+   "check": "contención",
+   "expected": "dentro de la composición (±2 px)",
+   "observed": "b0 sale 6.58 px",
+   "frame": 75
+  }
+ ],
+ "scene": {
+  "fps": 50,
+  "frames": 189,
+  "width": 4000,
+  "height": 1080,
+  "world": {
+   "gravity": 2558.607922680676,
+   "gravityAngle": -90,
+   "floor": true,
+   "sides": true,
+   "ceiling": true,
+   "quality": 120
+  },
+  "bodies": [
+   {
+    "id": "b0",
+    "type": "dynamic",
+    "pose": {
+     "x": 2109.771924494377,
+     "y": 616.2438506981366,
+     "a": 0
+    },
+    "shape": {
+     "kind": "box",
+     "w": 71.3190206484023,
+     "h": 38.83751853006023
+    },
+    "material": {
+     "friction": 0.20451894705183804,
+     "restitution": 0.1587914432398975
+    }
+   },
+   {
+    "id": "b1",
+    "type": "dynamic",
+    "pose": {
+     "x": 1123.7171321118121,
+     "y": 656.5099450124867,
+     "a": 0
+    },
+    "shape": {
+     "kind": "box",
+     "w": 139.47268902996242,
+     "h": 189.41895613162214
+    },
+    "material": {
+     "friction": 0.5294254068285227,
+     "restitution": 0.27991261454299093
+    }
+   }
+  ]
+ },
+ "repetir": "node tools/battery/run.js --suite mega --family limites --seed 89140"
+}

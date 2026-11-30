@@ -1,0 +1,1714 @@
+{
+ "motor": "268494606012f7b2",
+ "fecha": "2026-11-30T23:01:29.779Z",
+ "escenasEjecutadas": 1000000,
+ "escenasDistintas": 1000000,
+ "repeticionesDeterminismo": 7500,
+ "determinismoFallido": 0,
+ "estres": 0,
+ "segundosCpu": 77949,
+ "escenasConFallo": 344,
+ "familias": {
+  "letras": {
+   "escenas": 150000,
+   "fallos": 70,
+   "determinismo": 1500,
+   "ms": 4919207,
+   "limitador": 0,
+   "tipos": {
+    "penetración": 64,
+    "contención": 2,
+    "pieza fuera del contorno": 3,
+    "reposo en el suelo": 1
+   }
+  },
+  "pngAlfa": {
+   "escenas": 150000,
+   "fallos": 6,
+   "determinismo": 0,
+   "ms": 2824978,
+   "limitador": 945,
+   "tipos": {
+    "descomposición cubre el contorno": 6
+   }
+  },
+  "capasAE": {
+   "escenas": 100000,
+   "fallos": 18,
+   "determinismo": 0,
+   "ms": 2898080,
+   "limitador": 0,
+   "tipos": {
+    "borde visible en el suelo (forma)": 18
+   }
+  },
+  "particulasLetras": {
+   "escenas": 40000,
+   "fallos": 3,
+   "determinismo": 400,
+   "ms": 35889001,
+   "limitador": 505,
+   "tipos": {
+    "contención de partículas": 3
+   }
+  },
+  "particulasFormas": {
+   "escenas": 80000,
+   "fallos": 61,
+   "determinismo": 800,
+   "ms": 15594968,
+   "limitador": 1230,
+   "tipos": {
+    "contención de partículas": 61
+   }
+  },
+  "rebote": {
+   "escenas": 200000,
+   "fallos": 62,
+   "determinismo": 2000,
+   "ms": 1362702,
+   "limitador": 0,
+   "tipos": {
+    "excepción": 26,
+    "rebote sin ganar energía": 36
+   }
+  },
+  "colchon": {
+   "escenas": 30000,
+   "fallos": 101,
+   "determinismo": 300,
+   "ms": 7422360,
+   "limitador": 84,
+   "tipos": {
+    "penetración": 100,
+    "contención": 1
+   }
+  },
+  "limites": {
+   "escenas": 170000,
+   "fallos": 19,
+   "determinismo": 1700,
+   "ms": 3094251,
+   "limitador": 1,
+   "tipos": {
+    "penetración": 10,
+    "apoyado en la pared de la gravedad": 2,
+    "contención": 7
+   }
+  },
+  "energia": {
+   "escenas": 80000,
+   "fallos": 4,
+   "determinismo": 800,
+   "ms": 3943001,
+   "limitador": 10,
+   "tipos": {
+    "energía": 3,
+    "penetración": 1
+   }
+  }
+ },
+ "estresDetalle": [],
+ "fallos": [
+  {
+   "family": "letras",
+   "seed": 3450,
+   "check": "penetración",
+   "expected": "≤ 2.76 px",
+   "observed": "L2↔L3 3.17 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 4992,
+   "check": "penetración",
+   "expected": "≤ 2.28 px",
+   "observed": "L0↔L1 5.53 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 6728,
+   "check": "penetración",
+   "expected": "≤ 2.60 px",
+   "observed": "L1↔L2 5.83 px",
+   "frame": 55
+  },
+  {
+   "family": "letras",
+   "seed": 7610,
+   "check": "penetración",
+   "expected": "≤ 2.21 px",
+   "observed": "L4↔L5 2.33 px",
+   "frame": 46
+  },
+  {
+   "family": "letras",
+   "seed": 8289,
+   "check": "penetración",
+   "expected": "≤ 2.21 px",
+   "observed": "L0↔L1 3.20 px",
+   "frame": 25
+  },
+  {
+   "family": "letras",
+   "seed": 8941,
+   "check": "penetración",
+   "expected": "≤ 2.17 px",
+   "observed": "L0↔L1 5.07 px",
+   "frame": 44
+  },
+  {
+   "family": "letras",
+   "seed": 10580,
+   "check": "penetración",
+   "expected": "≤ 2.74 px",
+   "observed": "L2↔L3 3.34 px",
+   "frame": 110
+  },
+  {
+   "family": "letras",
+   "seed": 17377,
+   "check": "penetración",
+   "expected": "≤ 2.16 px",
+   "observed": "L3↔L4 3.57 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 17709,
+   "check": "penetración",
+   "expected": "≤ 2.27 px",
+   "observed": "L0↔L1 2.83 px",
+   "frame": 110
+  },
+  {
+   "family": "letras",
+   "seed": 18245,
+   "check": "penetración",
+   "expected": "≤ 3.14 px",
+   "observed": "L2↔L4 3.47 px",
+   "frame": 21
+  },
+  {
+   "family": "letras",
+   "seed": 22665,
+   "check": "penetración",
+   "expected": "≤ 2.82 px",
+   "observed": "L0↔L2 3.50 px",
+   "frame": 88
+  },
+  {
+   "family": "letras",
+   "seed": 22960,
+   "check": "penetración",
+   "expected": "≤ 2.66 px",
+   "observed": "L2↔L3 3.68 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 24259,
+   "check": "penetración",
+   "expected": "≤ 2.46 px",
+   "observed": "L1↔L2 3.04 px",
+   "frame": 58
+  },
+  {
+   "family": "letras",
+   "seed": 32105,
+   "check": "penetración",
+   "expected": "≤ 2.26 px",
+   "observed": "L0↔L1 2.36 px",
+   "frame": 107
+  },
+  {
+   "family": "letras",
+   "seed": 33544,
+   "check": "penetración",
+   "expected": "≤ 2.26 px",
+   "observed": "L2↔L3 3.32 px",
+   "frame": 120
+  },
+  {
+   "family": "letras",
+   "seed": 37301,
+   "check": "penetración",
+   "expected": "≤ 2.89 px",
+   "observed": "L2↔L3 4.33 px",
+   "frame": 24
+  },
+  {
+   "family": "letras",
+   "seed": 38655,
+   "check": "penetración",
+   "expected": "≤ 2.83 px",
+   "observed": "L0↔L1 4.46 px",
+   "frame": 100
+  },
+  {
+   "family": "letras",
+   "seed": 38981,
+   "check": "penetración",
+   "expected": "≤ 2.13 px",
+   "observed": "L0↔L1 3.04 px",
+   "frame": 92
+  },
+  {
+   "family": "letras",
+   "seed": 41469,
+   "check": "penetración",
+   "expected": "≤ 3.08 px",
+   "observed": "L1↔L2 3.75 px",
+   "frame": 106
+  },
+  {
+   "family": "letras",
+   "seed": 45469,
+   "check": "penetración",
+   "expected": "≤ 2.57 px",
+   "observed": "L3↔L4 2.68 px",
+   "frame": 94
+  },
+  {
+   "family": "letras",
+   "seed": 46365,
+   "check": "penetración",
+   "expected": "≤ 2.96 px",
+   "observed": "L0↔L1 4.16 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 48715,
+   "check": "contención",
+   "expected": "dentro de la composición (±2 px)",
+   "observed": "L3 sale 3.38 px",
+   "frame": 12
+  },
+  {
+   "family": "letras",
+   "seed": 49601,
+   "check": "penetración",
+   "expected": "≤ 2.26 px",
+   "observed": "L0↔L1 5.10 px",
+   "frame": 90
+  },
+  {
+   "family": "letras",
+   "seed": 50953,
+   "check": "penetración",
+   "expected": "≤ 2.22 px",
+   "observed": "L4↔L5 2.38 px",
+   "frame": 48
+  },
+  {
+   "family": "letras",
+   "seed": 51544,
+   "check": "penetración",
+   "expected": "≤ 3.14 px",
+   "observed": "L2↔L3 3.86 px",
+   "frame": 48
+  },
+  {
+   "family": "letras",
+   "seed": 52411,
+   "check": "penetración",
+   "expected": "≤ 2.77 px",
+   "observed": "L0↔L1 3.45 px",
+   "frame": 97
+  },
+  {
+   "family": "letras",
+   "seed": 52428,
+   "check": "penetración",
+   "expected": "≤ 3.18 px",
+   "observed": "L4↔L5 3.81 px",
+   "frame": 62
+  },
+  {
+   "family": "letras",
+   "seed": 53099,
+   "check": "pieza fuera del contorno",
+   "expected": "centro de cada pieza dentro del contorno",
+   "observed": "inter-thin «M»: (0.5, 1.5)",
+   "frame": null
+  },
+  {
+   "family": "letras",
+   "seed": 56857,
+   "check": "penetración",
+   "expected": "≤ 2.43 px",
+   "observed": "L2↔L3 4.41 px",
+   "frame": 53
+  },
+  {
+   "family": "letras",
+   "seed": 57220,
+   "check": "penetración",
+   "expected": "≤ 2.33 px",
+   "observed": "L4↔L5 4.01 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 66634,
+   "check": "penetración",
+   "expected": "≤ 2.17 px",
+   "observed": "L2↔L3 3.04 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 68021,
+   "check": "penetración",
+   "expected": "≤ 2.17 px",
+   "observed": "L0↔L1 2.46 px",
+   "frame": 40
+  },
+  {
+   "family": "letras",
+   "seed": 68775,
+   "check": "penetración",
+   "expected": "≤ 2.15 px",
+   "observed": "L2↔L3 2.42 px",
+   "frame": 94
+  },
+  {
+   "family": "letras",
+   "seed": 69927,
+   "check": "pieza fuera del contorno",
+   "expected": "centro de cada pieza dentro del contorno",
+   "observed": "inter-thin «M»: (0.5, 1.5)",
+   "frame": null
+  },
+  {
+   "family": "letras",
+   "seed": 71096,
+   "check": "penetración",
+   "expected": "≤ 2.62 px",
+   "observed": "L4↔L5 4.10 px",
+   "frame": 43
+  },
+  {
+   "family": "letras",
+   "seed": 72184,
+   "check": "contención",
+   "expected": "dentro de la composición (±2 px)",
+   "observed": "L4 sale 2.26 px",
+   "frame": 10
+  },
+  {
+   "family": "letras",
+   "seed": 75479,
+   "check": "penetración",
+   "expected": "≤ 3.69 px",
+   "observed": "L2↔L3 6.66 px",
+   "frame": 108
+  },
+  {
+   "family": "letras",
+   "seed": 75841,
+   "check": "penetración",
+   "expected": "≤ 2.61 px",
+   "observed": "L0↔L1 3.01 px",
+   "frame": 56
+  },
+  {
+   "family": "letras",
+   "seed": 80868,
+   "check": "penetración",
+   "expected": "≤ 2.65 px",
+   "observed": "L0↔L1 3.00 px",
+   "frame": 109
+  },
+  {
+   "family": "letras",
+   "seed": 82273,
+   "check": "penetración",
+   "expected": "≤ 2.23 px",
+   "observed": "L0↔L1 2.40 px",
+   "frame": 96
+  },
+  {
+   "family": "letras",
+   "seed": 85096,
+   "check": "penetración",
+   "expected": "≤ 2.16 px",
+   "observed": "L3↔L4 2.47 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 86958,
+   "check": "penetración",
+   "expected": "≤ 2.17 px",
+   "observed": "L1↔L2 2.62 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 89598,
+   "check": "penetración",
+   "expected": "≤ 2.10 px",
+   "observed": "L1↔L2 2.98 px",
+   "frame": 184
+  },
+  {
+   "family": "letras",
+   "seed": 89968,
+   "check": "penetración",
+   "expected": "≤ 2.91 px",
+   "observed": "L0↔L2 3.25 px",
+   "frame": 54
+  },
+  {
+   "family": "letras",
+   "seed": 94934,
+   "check": "penetración",
+   "expected": "≤ 2.20 px",
+   "observed": "L3↔L4 3.39 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 98153,
+   "check": "penetración",
+   "expected": "≤ 2.34 px",
+   "observed": "L1↔L4 3.70 px",
+   "frame": 118
+  },
+  {
+   "family": "letras",
+   "seed": 98689,
+   "check": "penetración",
+   "expected": "≤ 2.33 px",
+   "observed": "L0↔L2 4.32 px",
+   "frame": 110
+  },
+  {
+   "family": "letras",
+   "seed": 99327,
+   "check": "penetración",
+   "expected": "≤ 2.18 px",
+   "observed": "L0↔L1 2.39 px",
+   "frame": 86
+  },
+  {
+   "family": "letras",
+   "seed": 99515,
+   "check": "penetración",
+   "expected": "≤ 2.93 px",
+   "observed": "L0↔L1 3.19 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 99597,
+   "check": "reposo en el suelo",
+   "expected": "borde visible a 0 ±1.84 px",
+   "observed": "4.26 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 100336,
+   "check": "penetración",
+   "expected": "≤ 2.22 px",
+   "observed": "L2↔L3 2.92 px",
+   "frame": 46
+  },
+  {
+   "family": "letras",
+   "seed": 107195,
+   "check": "penetración",
+   "expected": "≤ 2.18 px",
+   "observed": "L3↔L4 2.54 px",
+   "frame": 197
+  },
+  {
+   "family": "letras",
+   "seed": 107844,
+   "check": "penetración",
+   "expected": "≤ 2.57 px",
+   "observed": "L2↔L3 4.00 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 109781,
+   "check": "penetración",
+   "expected": "≤ 2.66 px",
+   "observed": "L0↔L1 4.04 px",
+   "frame": 24
+  },
+  {
+   "family": "letras",
+   "seed": 111531,
+   "check": "penetración",
+   "expected": "≤ 2.94 px",
+   "observed": "L3↔L4 3.75 px",
+   "frame": 48
+  },
+  {
+   "family": "letras",
+   "seed": 115296,
+   "check": "penetración",
+   "expected": "≤ 2.38 px",
+   "observed": "L0↔L1 2.45 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 115361,
+   "check": "penetración",
+   "expected": "≤ 2.10 px",
+   "observed": "L1↔L2 3.43 px",
+   "frame": 107
+  },
+  {
+   "family": "letras",
+   "seed": 117322,
+   "check": "penetración",
+   "expected": "≤ 2.32 px",
+   "observed": "L2↔L3 3.08 px",
+   "frame": 89
+  },
+  {
+   "family": "letras",
+   "seed": 117773,
+   "check": "penetración",
+   "expected": "≤ 2.10 px",
+   "observed": "L3↔L4 2.90 px",
+   "frame": 94
+  },
+  {
+   "family": "letras",
+   "seed": 120569,
+   "check": "penetración",
+   "expected": "≤ 3.36 px",
+   "observed": "L1↔L2 7.56 px",
+   "frame": 63
+  },
+  {
+   "family": "letras",
+   "seed": 128366,
+   "check": "penetración",
+   "expected": "≤ 2.43 px",
+   "observed": "L3↔L4 3.59 px",
+   "frame": 92
+  },
+  {
+   "family": "letras",
+   "seed": 130256,
+   "check": "penetración",
+   "expected": "≤ 2.45 px",
+   "observed": "L0↔L2 3.04 px",
+   "frame": 210
+  },
+  {
+   "family": "letras",
+   "seed": 130681,
+   "check": "penetración",
+   "expected": "≤ 2.18 px",
+   "observed": "L2↔L3 2.44 px",
+   "frame": 108
+  },
+  {
+   "family": "letras",
+   "seed": 132851,
+   "check": "penetración",
+   "expected": "≤ 2.18 px",
+   "observed": "L1↔L2 3.61 px",
+   "frame": 92
+  },
+  {
+   "family": "letras",
+   "seed": 134595,
+   "check": "penetración",
+   "expected": "≤ 2.13 px",
+   "observed": "L2↔L3 2.15 px",
+   "frame": 53
+  },
+  {
+   "family": "letras",
+   "seed": 134908,
+   "check": "penetración",
+   "expected": "≤ 2.82 px",
+   "observed": "L0↔L1 4.82 px",
+   "frame": 48
+  },
+  {
+   "family": "letras",
+   "seed": 134979,
+   "check": "penetración",
+   "expected": "≤ 2.47 px",
+   "observed": "L0↔L1 5.62 px",
+   "frame": 50
+  },
+  {
+   "family": "letras",
+   "seed": 137166,
+   "check": "pieza fuera del contorno",
+   "expected": "centro de cada pieza dentro del contorno",
+   "observed": "inter-thin «M»: (0.4, 1.4)",
+   "frame": null
+  },
+  {
+   "family": "letras",
+   "seed": 143721,
+   "check": "penetración",
+   "expected": "≤ 2.37 px",
+   "observed": "L3↔L4 4.17 px",
+   "frame": 110
+  },
+  {
+   "family": "letras",
+   "seed": 143777,
+   "check": "penetración",
+   "expected": "≤ 2.71 px",
+   "observed": "L1↔L2 2.72 px",
+   "frame": 106
+  },
+  {
+   "family": "pngAlfa",
+   "seed": 2085,
+   "check": "descomposición cubre el contorno",
+   "expected": "cada vértice a ≤ 1.3 px de una pieza",
+   "observed": "texto 144×35 tipo 6/16: vértice (-71.0, 17.5) a 2.83 px",
+   "frame": null
+  },
+  {
+   "family": "pngAlfa",
+   "seed": 6208,
+   "check": "descomposición cubre el contorno",
+   "expected": "cada vértice a ≤ 1.3 px de una pieza",
+   "observed": "ruido 52×102 tipo 6/8: vértice (26.0, 3.0) a 1.41 px",
+   "frame": null
+  },
+  {
+   "family": "pngAlfa",
+   "seed": 94632,
+   "check": "descomposición cubre el contorno",
+   "expected": "cada vértice a ≤ 1.3 px de una pieza",
+   "observed": "ruido 125×67 tipo 6/16: vértice (56.5, -16.5) a 1.34 px",
+   "frame": null
+  },
+  {
+   "family": "pngAlfa",
+   "seed": 118775,
+   "check": "descomposición cubre el contorno",
+   "expected": "cada vértice a ≤ 1.3 px de una pieza",
+   "observed": "texto 33×54 tipo 3/4: vértice (3.4, 2.5) a 1.41 px",
+   "frame": null
+  },
+  {
+   "family": "pngAlfa",
+   "seed": 125696,
+   "check": "descomposición cubre el contorno",
+   "expected": "cada vértice a ≤ 1.3 px de una pieza",
+   "observed": "agujeros 40×73 tipo 6/8: vértice (12.0, -13.5) a 2.24 px",
+   "frame": null
+  },
+  {
+   "family": "pngAlfa",
+   "seed": 147091,
+   "check": "descomposición cubre el contorno",
+   "expected": "cada vértice a ≤ 1.3 px de una pieza",
+   "observed": "agujeros 113×154 tipo 3/2: vértice (6.4, -12.5) a 1.50 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 2636,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.19 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 13860,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "2.87 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 17124,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±4.9 px",
+   "observed": "-5.44 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 30804,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.54 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 34553,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.85 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 48581,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±4.6 px",
+   "observed": "-4.65 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 54679,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.24 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 56070,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "2.54 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 56494,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.59 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 61028,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.05 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 65048,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "2.55 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 74998,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.02 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 77392,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.71 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 86232,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "2.82 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 92000,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.44 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 98154,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.73 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 97199,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±4.2 px",
+   "observed": "-4.52 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 99081,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±5.2 px",
+   "observed": "-5.20 px",
+   "frame": null
+  },
+  {
+   "family": "particulasLetras",
+   "seed": 10894,
+   "check": "contención de partículas",
+   "expected": "dentro (±3.3 px)",
+   "observed": "e1#4 sale 5.0 px",
+   "frame": 6
+  },
+  {
+   "family": "particulasLetras",
+   "seed": 17534,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.0 px)",
+   "observed": "e0#23 sale 5.2 px",
+   "frame": 27
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 1275,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.4 px)",
+   "observed": "e0#12 sale 5.6 px",
+   "frame": 12
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 3427,
+   "check": "contención de partículas",
+   "expected": "dentro (±7.0 px)",
+   "observed": "e0#16 sale 13.4 px",
+   "frame": 42
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 4265,
+   "check": "contención de partículas",
+   "expected": "dentro (±6.6 px)",
+   "observed": "e0#1 sale 6.8 px",
+   "frame": 6
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 4616,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.2 px)",
+   "observed": "e2#15 sale 8.3 px",
+   "frame": 37
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 6185,
+   "check": "contención de partículas",
+   "expected": "dentro (±10.0 px)",
+   "observed": "e1#18 sale 18.8 px",
+   "frame": 20
+  },
+  {
+   "family": "particulasLetras",
+   "seed": 39473,
+   "check": "contención de partículas",
+   "expected": "dentro (±4.7 px)",
+   "observed": "e0#1 sale 4.8 px",
+   "frame": 19
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 7336,
+   "check": "contención de partículas",
+   "expected": "dentro (±8.7 px)",
+   "observed": "e0#28 sale 14.6 px",
+   "frame": 32
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 9861,
+   "check": "contención de partículas",
+   "expected": "dentro (±7.7 px)",
+   "observed": "e1#24 sale 8.8 px",
+   "frame": 39
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 12063,
+   "check": "contención de partículas",
+   "expected": "dentro (±8.8 px)",
+   "observed": "e0#10 sale 13.9 px",
+   "frame": 17
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 13105,
+   "check": "contención de partículas",
+   "expected": "dentro (±7.5 px)",
+   "observed": "e2#2 sale 7.7 px",
+   "frame": 26
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 10445,
+   "check": "contención de partículas",
+   "expected": "dentro (±6.5 px)",
+   "observed": "e2#14 sale 13.0 px",
+   "frame": 15
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 10751,
+   "check": "contención de partículas",
+   "expected": "dentro (±4.4 px)",
+   "observed": "e0#45 sale 6.3 px",
+   "frame": 31
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 16273,
+   "check": "contención de partículas",
+   "expected": "dentro (±8.7 px)",
+   "observed": "e0#26 sale 12.4 px",
+   "frame": 26
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 15828,
+   "check": "contención de partículas",
+   "expected": "dentro (±6.5 px)",
+   "observed": "e0#11 sale 7.5 px",
+   "frame": 16
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 20079,
+   "check": "contención de partículas",
+   "expected": "dentro (±9.5 px)",
+   "observed": "e1#2 sale 10.3 px",
+   "frame": 28
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 20137,
+   "check": "contención de partículas",
+   "expected": "dentro (±10.3 px)",
+   "observed": "e2#2 sale 14.1 px",
+   "frame": 7
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 20214,
+   "check": "contención de partículas",
+   "expected": "dentro (±4.0 px)",
+   "observed": "e1#12 sale 6.4 px",
+   "frame": 36
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 17365,
+   "check": "contención de partículas",
+   "expected": "dentro (±7.9 px)",
+   "observed": "e0#4 sale 11.6 px",
+   "frame": 28
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 22631,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.9 px)",
+   "observed": "e0#6 sale 8.9 px",
+   "frame": 8
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 21710,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.6 px)",
+   "observed": "e2#3 sale 8.8 px",
+   "frame": 16
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 24076,
+   "check": "contención de partículas",
+   "expected": "dentro (±7.7 px)",
+   "observed": "e0#9 sale 7.9 px",
+   "frame": 14
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 26053,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.5 px)",
+   "observed": "e1#43 sale 6.2 px",
+   "frame": 51
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 28795,
+   "check": "contención de partículas",
+   "expected": "dentro (±9.7 px)",
+   "observed": "e1#11 sale 10.0 px",
+   "frame": 20
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 27020,
+   "check": "contención de partículas",
+   "expected": "dentro (±6.1 px)",
+   "observed": "e0#3 sale 7.6 px",
+   "frame": 12
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 29514,
+   "check": "contención de partículas",
+   "expected": "dentro (±7.7 px)",
+   "observed": "e2#6 sale 24.9 px",
+   "frame": 15
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 32667,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.8 px)",
+   "observed": "e2#3 sale 6.5 px",
+   "frame": 6
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 31585,
+   "check": "contención de partículas",
+   "expected": "dentro (±11.4 px)",
+   "observed": "e1#10 sale 16.9 px",
+   "frame": 14
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 35985,
+   "check": "contención de partículas",
+   "expected": "dentro (±20.2 px)",
+   "observed": "e2#1 sale 22.7 px",
+   "frame": 16
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 33265,
+   "check": "contención de partículas",
+   "expected": "dentro (±14.3 px)",
+   "observed": "e0#6 sale 17.2 px",
+   "frame": 16
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 33899,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.5 px)",
+   "observed": "e1#20 sale 6.0 px",
+   "frame": 13
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 36241,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.9 px)",
+   "observed": "e0#3 sale 6.7 px",
+   "frame": 15
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 41508,
+   "check": "contención de partículas",
+   "expected": "dentro (±16.0 px)",
+   "observed": "e1#6 sale 17.1 px",
+   "frame": 18
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 41601,
+   "check": "contención de partículas",
+   "expected": "dentro (±13.3 px)",
+   "observed": "e2#5 sale 18.6 px",
+   "frame": 6
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 43266,
+   "check": "contención de partículas",
+   "expected": "dentro (±9.5 px)",
+   "observed": "e1#1 sale 10.4 px",
+   "frame": 12
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 43393,
+   "check": "contención de partículas",
+   "expected": "dentro (±14.8 px)",
+   "observed": "e2#1 sale 29.7 px",
+   "frame": 9
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 44840,
+   "check": "contención de partículas",
+   "expected": "dentro (±10.3 px)",
+   "observed": "e1#3 sale 10.6 px",
+   "frame": 15
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 45203,
+   "check": "contención de partículas",
+   "expected": "dentro (±9.1 px)",
+   "observed": "e1#14 sale 20.5 px",
+   "frame": 19
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 46038,
+   "check": "contención de partículas",
+   "expected": "dentro (±14.0 px)",
+   "observed": "e0#8 sale 16.5 px",
+   "frame": 18
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 46068,
+   "check": "contención de partículas",
+   "expected": "dentro (±7.9 px)",
+   "observed": "e0#13 sale 10.5 px",
+   "frame": 18
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 46274,
+   "check": "contención de partículas",
+   "expected": "dentro (±14.0 px)",
+   "observed": "e1#8 sale 16.6 px",
+   "frame": 35
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 47549,
+   "check": "contención de partículas",
+   "expected": "dentro (±3.0 px)",
+   "observed": "e1#2 sale 5.1 px",
+   "frame": 10
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 47686,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.6 px)",
+   "observed": "e0#20 sale 7.2 px",
+   "frame": 25
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 49510,
+   "check": "contención de partículas",
+   "expected": "dentro (±8.2 px)",
+   "observed": "e0#11 sale 8.9 px",
+   "frame": 25
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 51531,
+   "check": "contención de partículas",
+   "expected": "dentro (±21.1 px)",
+   "observed": "e1#6 sale 32.2 px",
+   "frame": 7
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 51693,
+   "check": "contención de partículas",
+   "expected": "dentro (±3.5 px)",
+   "observed": "e0#18 sale 7.6 px",
+   "frame": 20
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 53470,
+   "check": "contención de partículas",
+   "expected": "dentro (±8.5 px)",
+   "observed": "e0#13 sale 21.3 px",
+   "frame": 20
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 54030,
+   "check": "contención de partículas",
+   "expected": "dentro (±6.5 px)",
+   "observed": "e2#12 sale 15.8 px",
+   "frame": 30
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 54874,
+   "check": "contención de partículas",
+   "expected": "dentro (±3.9 px)",
+   "observed": "e2#12 sale 4.2 px",
+   "frame": 12
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 54910,
+   "check": "contención de partículas",
+   "expected": "dentro (±3.8 px)",
+   "observed": "e1#12 sale 3.8 px",
+   "frame": 23
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 52327,
+   "check": "contención de partículas",
+   "expected": "dentro (±20.2 px)",
+   "observed": "e0#20 sale 27.2 px",
+   "frame": 32
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 58429,
+   "check": "contención de partículas",
+   "expected": "dentro (±10.8 px)",
+   "observed": "e1#11 sale 19.1 px",
+   "frame": 22
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 58960,
+   "check": "contención de partículas",
+   "expected": "dentro (±10.5 px)",
+   "observed": "e1#7 sale 14.6 px",
+   "frame": 20
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 61100,
+   "check": "contención de partículas",
+   "expected": "dentro (±7.0 px)",
+   "observed": "e2#3 sale 10.3 px",
+   "frame": 13
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 62457,
+   "check": "contención de partículas",
+   "expected": "dentro (±4.4 px)",
+   "observed": "e0#3 sale 5.4 px",
+   "frame": 15
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 69559,
+   "check": "contención de partículas",
+   "expected": "dentro (±8.1 px)",
+   "observed": "e1#17 sale 9.4 px",
+   "frame": 26
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 70483,
+   "check": "contención de partículas",
+   "expected": "dentro (±9.6 px)",
+   "observed": "e1#3 sale 18.5 px",
+   "frame": 9
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 74990,
+   "check": "contención de partículas",
+   "expected": "dentro (±10.9 px)",
+   "observed": "e1#1 sale 16.3 px",
+   "frame": 5
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 73478,
+   "check": "contención de partículas",
+   "expected": "dentro (±3.5 px)",
+   "observed": "e1#15 sale 9.5 px",
+   "frame": 14
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 75771,
+   "check": "contención de partículas",
+   "expected": "dentro (±12.5 px)",
+   "observed": "e1#15 sale 16.9 px",
+   "frame": 18
+  },
+  {
+   "family": "rebote",
+   "seed": 4783,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 77526,
+   "check": "contención de partículas",
+   "expected": "dentro (±5.4 px)",
+   "observed": "e1#6 sale 8.2 px",
+   "frame": 8
+  },
+  {
+   "family": "rebote",
+   "seed": 8472,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 8722,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 11165,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 13810,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 107.7",
+   "observed": "y = 105.8",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 21147,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 219.1",
+   "observed": "y = 217.4",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 25396,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 291.9",
+   "observed": "y = 286.8",
+   "frame": null
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 79177,
+   "check": "contención de partículas",
+   "expected": "dentro (±6.2 px)",
+   "observed": "e1#5 sale 6.7 px",
+   "frame": 30
+  },
+  {
+   "family": "particulasFormas",
+   "seed": 79814,
+   "check": "contención de partículas",
+   "expected": "dentro (±6.2 px)",
+   "observed": "e0#6 sale 10.2 px",
+   "frame": 11
+  },
+  {
+   "family": "rebote",
+   "seed": 33578,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 38638,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 96.5",
+   "observed": "y = 93.9",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 43168,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 281.4",
+   "observed": "y = 280.8",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 46541,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 54036,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 333.6",
+   "observed": "y = 328.6",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 54417,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 80.9",
+   "observed": "y = 70.9",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 54426,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 55769,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 31.3",
+   "observed": "y = 28.1",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 55913,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 57887,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 150.1",
+   "observed": "y = 148.3",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 58567,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 59139,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 59538,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 141.6",
+   "observed": "y = 140.2",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 61234,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 61409,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 177.6",
+   "observed": "y = 171.0",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 66039,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 67261,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 67765,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 72446,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 70141,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 98.5",
+   "observed": "y = 89.5",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 77827,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 89167,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 89681,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 155.5",
+   "observed": "y = 151.0",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 91638,
+   "check": "excepción",
+   "expected": "sin errores",
+   "observed": "TypeError: Cannot read properties of undefined (reading 'data') |     at lastFrame (/home/user/Aplicaci-n-gravedad/tools/battery/lib.js:80:41) |     at Object.check (/home/user/Aplicaci-n-gravedad/tools/battery/mega.js:333:61)",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 97456,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 271.7",
+   "observed": "y = 264.6",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 97584,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 216.5",
+   "observed": "y = 212.7",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 99885,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 279.1",
+   "observed": "y = 264.5",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 102504,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 99.7",
+   "observed": "y = 87.1",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 103162,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 106.4",
+   "observed": "y = 104.0",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 109889,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 314.6",
+   "observed": "y = 308.9",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 112757,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 254.0",
+   "observed": "y = 247.6",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 114458,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 334.0",
+   "observed": "y = 332.8",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 134519,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 72.4",
+   "observed": "y = 72.2",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 135988,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 105.3",
+   "observed": "y = 103.4",
+   "frame": null
+  },
+  {
+   "family": "rebote",
+   "seed": 137512,
+   "check": "rebote sin ganar energía",
+   "expected": "sube como mucho hasta y = 107.0",
+   "observed": "y = 105.1",
+   "frame": null
+  }
+ ]
+}

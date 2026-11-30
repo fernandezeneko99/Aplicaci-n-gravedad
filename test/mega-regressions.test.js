@@ -197,3 +197,31 @@ test('M20 · emisor pegado al borde de una composición cerrada: las partículas
     assert.ok(ex.y0 >= -0.5 && ex.x0 >= -0.5 && ex.x1 <= 640.5 && ex.y1 <= 360.5, 'e0#' + p.index + ' nace fuera: ' + [ex.x0, ex.y0, ex.x1, ex.y1].map((v) => v.toFixed(1)));
   }
 });
+
+// M21: una «/» de 14 px (0,4 px de grosor) no daba ninguna pieza al trocearla y el cuerpo desaparecía de la simulación
+// (aviso «sin-forma»; rebote 4783 y 25 más). Ahora usa su caja orientada.
+test('M21 · letra finísima: sigue siendo un cuerpo que cae y se apoya en el suelo', () => {
+  const scene = fixture('rebote-4783.json');
+  const r = Sim.run(scene);
+  assert.ok(!r.warnings.some((w) => w.code === 'sin-forma'), JSON.stringify(r.warnings));
+  assert.ok(r.bodies.b, 'el cuerpo no existe');
+  assert.ok(last(r.bodies.b)[1] > scene.bodies[0].pose.y + 50, 'no ha caído');
+});
+
+// M22: planck.js 1.0.0 calculaba la y del centro de masas de un polígono con la x (t.y = e.x + i.y). Un aro simétrico
+// tenía el centro de masas a 15 px de su centro y, al girar tras el bote, subía 18 px por encima de donde salió.
+test('M22 · planck: el centro de masas de un polígono irregular es su centroide', () => {
+  const planck = require('../src/engine/planck.min.js'), V = planck.Vec2;
+  const s = new planck.Polygon([V(0, 0), V(2, 0), V(1.9, 0.4), V(1.7, 0.7), V(1.4, 0.9), V(0, 1)]);
+  const md = { mass: 0, center: V(0, 0), I: 0 }; s.computeMass(md, 1);
+  assert.ok(Math.abs(md.center.x - s.m_centroid.x) < 1e-9 && Math.abs(md.center.y - s.m_centroid.y) < 1e-9, JSON.stringify(md.center) + ' ≠ ' + JSON.stringify(s.m_centroid));
+});
+
+// M23: aro de trazo con rebote 1 (rebote 109889): no puede subir por encima de donde se soltó. Además del centro de masas
+// (M22), el límite de energía por contacto se saltaba con dos contactos y el paso de impacto (TOI); ahora se comprueba
+// la energía mecánica al final de cada subpaso.
+test('M23 · aro con rebote 1: no sube más alto de donde cayó', () => {
+  const scene = fixture('rebote-109889.json'), y0 = scene.bodies[0].pose.y, rec = Sim.run(scene).bodies.b;
+  let top = Infinity; for (let k = 5; k < rec.data.length / 3; k++) top = Math.min(top, rec.data[k * 3 + 1]);
+  assert.ok(top >= y0 - 2, 'sube hasta y = ' + top.toFixed(1) + ' (salió de ' + y0.toFixed(1) + ')');
+});

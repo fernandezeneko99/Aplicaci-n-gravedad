@@ -1,0 +1,139 @@
+{
+ "family": "particulasFormas",
+ "seed": 47686,
+ "engine": "268494606012f7b2",
+ "fails": [
+  {
+   "check": "contención de partículas",
+   "expected": "dentro (±5.6 px)",
+   "observed": "e0#20 sale 7.2 px",
+   "frame": 25
+  }
+ ],
+ "scene": {
+  "fps": 24,
+  "frames": 29,
+  "width": 640,
+  "height": 360,
+  "overfilled": false,
+  "world": {
+   "gravity": 939.4718343392015,
+   "gravityAngle": 163.891656473279,
+   "floor": true,
+   "sides": true,
+   "ceiling": true,
+   "quality": 240,
+   "airDrag": 0
+  },
+  "bodies": [
+   {
+    "id": "cubo",
+    "type": "static",
+    "pose": {
+     "x": 320,
+     "y": 288,
+     "a": 0
+    },
+    "shape": {
+     "kind": "stroke",
+     "thickness": 7.2,
+     "paths": [
+      {
+       "points": [
+        [
+         -128,
+         -54
+        ],
+        [
+         -128,
+         36
+        ],
+        [
+         128,
+         36
+        ],
+        [
+         128,
+         -54
+        ]
+       ],
+       "closed": false
+      }
+     ]
+    }
+   }
+  ],
+  "emitters": [
+   {
+    "id": "e0",
+    "max": 23,
+    "lifetime": 2.6543645545840264,
+    "seed": 490890,
+    "from": 9,
+    "size": 0.9943601342383772,
+    "sizeVariation": 0,
+    "speedVariation": 0.3081450202735141,
+    "spin": 0,
+    "randomRotation": true,
+    "shapes": [
+     {
+      "kind": "stroke",
+      "thickness": 2,
+      "paths": [
+       {
+        "points": [
+         [
+          -5.704855641466565,
+          -5.704855641466565
+         ],
+         [
+          -5.704855641466565,
+          5.704855641466565
+         ],
+         [
+          5.704855641466565,
+          5.704855641466565
+         ],
+         [
+          5.704855641466565,
+          -5.704855641466565
+         ]
+        ],
+        "closed": false
+       }
+      ]
+     },
+     {
+      "kind": "box",
+      "w": 48.77774237911217,
+      "h": 57.95704773769277
+     }
+    ],
+    "materials": [
+     {
+      "density": 0.5971751403994858,
+      "friction": 0.13877100101672113,
+      "restitution": 0.591470968304202
+     },
+     {
+      "density": 2.6021014463622123,
+      "friction": 0.552633651997894,
+      "restitution": 0.8674516226397827
+     }
+    ],
+    "track": [
+     [
+      159.45199757814407,
+      88.99915425851941,
+      -161.4245844259858,
+      41.1989644379355,
+      486.4814984612167,
+      46.851986059919,
+      137.37085358798504
+     ]
+    ]
+   }
+  ]
+ },
+ "repetir": "node tools/battery/run.js --suite mega --family particulasFormas --seed 47686"
+}
