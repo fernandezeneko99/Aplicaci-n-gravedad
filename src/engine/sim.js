@@ -406,8 +406,13 @@
     // Una forma visible demasiado fina para trocearla («/» de 14 px, 0,4 px de grosor) se quedaba sin piezas y el cuerpo
     // desaparecía de la simulación: se usa su caja orientada (eje principal), de al menos 1 px de grosor.
     if (!res.pieces.length) {
-      var visible = 0; (shape.contours || []).forEach(function (c) { if (c && c.length >= 3) visible += Math.abs(area(c)); });
-      var ob = visible >= 0.5 ? orientedBox(shape.contours || []) : null; if (ob) res.pieces = [ob];
+      // Una caja por contorno («:» son dos puntos, no una barra), sin los agujeros (contornos dentro de otro mayor).
+      var cs = (shape.contours || []).filter(function (c) { return c && c.length >= 3 && Math.abs(area(c)) >= 0.25; }), visible = 0;
+      cs.forEach(function (c) { visible += Math.abs(area(c)); });
+      if (visible >= 0.5) cs.forEach(function (c) {
+        var a = Math.abs(area(c)), hole = cs.some(function (o) { return o !== c && Math.abs(area(o)) > a && contains(o, c[0]); });
+        var ob = hole ? null : orientedBox([c]); if (ob) res.pieces.push(ob);
+      });
     }
     return res;
   }

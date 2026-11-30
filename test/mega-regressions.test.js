@@ -225,3 +225,14 @@ test('M23 · aro con rebote 1: no sube más alto de donde cayó', () => {
   let top = Infinity; for (let k = 5; k < rec.data.length / 3; k++) top = Math.min(top, rec.data[k * 3 + 1]);
   assert.ok(top >= y0 - 2, 'sube hasta y = ' + top.toFixed(1) + ' (salió de ' + y0.toFixed(1) + ')');
 });
+
+// M24: «:» de Inter Thin diminuta (letras 52): sin piezas al trocearla; la caja de reserva de M21 tapaba los dos puntos con
+// una barra cuyo centro caía en el hueco. Una caja por contorno.
+test('M24 · «:» diminuta: una caja por punto, cada una dentro de su punto', () => {
+  const shape = fixture('colon-diminuto.json'), b = Sim.buildPieces(shape);
+  assert.strictEqual(b.pieces.length, 2);
+  for (const q of b.pieces) {
+    const cy = q.reduce((s, p) => s + p[1], 0) / q.length;
+    assert.ok(Math.abs(cy) > 4, 'centro de la pieza en y = ' + cy.toFixed(2));
+  }
+});
