@@ -263,12 +263,12 @@ Objetivo: 1 000 000 de escenas con todas las formas y tipos de capa. Cada famili
 | `letras` | 150 000 | Letras reales de 8 fuentes (DejaVu Sans/Serif, FreeSerif cursiva, Inter Black/Thin, JetBrains Mono, Courier, IPA Gothic japonés), 6–260 px, giradas y en espejo, 1–6 por escena | Las piezas cubren el contorno (≤ 1,3 px; 3 px bajo 12 px); reposo con el borde visible en el suelo; sin salirse ni solaparse |
 | `pngAlfa` | 150 000 | PNG sin fondo: manchas, aros, islas, estrellas, barras, ruido, líneas de 1 px, letras, degradados, un píxel, vacío, agujeros; RGBA 8/16, gris+alfa, paleta 1/2/4/8 bits, gris/RGB con tRNS; filtros 0–4, IDAT partido, compresión 0–9 | Codificador propio: el alfa decodificado es el esperado píxel a píxel; el contorno cubre lo opaco y deja fuera lo transparente (par-impar); la capa cae y reposa |
 | `capasAE` | 100 000 | De extremo a extremo con el After simulado: capas de forma (rectángulo, elipse, estrella, polígono, Bézier, dos piezas, grupos escalados y girados, relleno/trazo/ambos), sólidos con máscaras (expansión, modo restar), texto, precomposiciones, metraje PNG; con obstáculo fijo | Claves escritas y finitas; borde visible (referencia analítica o del alfa) en el suelo; avisos esperados |
-| `particulasLetras` | — | Emisores con 1–5 letras como plantillas, tamaños, vida, giro, dispersión, cubo de trazo | Finitas, dentro de la composición, vida, ventana de emisión y máximo; aviso si no caben |
-| `particulasFormas` | — | Igual con formas (incluidos aros y trazos) | Ídem |
-| `rebote` | — | Círculos, cajas, polígonos y letras con rebote 0–1 | Nunca más alto que de donde cayó (centro de masas); un círculo sube ≈ e²·h |
-| `colchon` | — | Un cuerpo pesado (hasta 200×) cae sobre una cama de 5–40 cuerpos | Sin solapes más allá de lo que avanza un subpaso; nada sale |
-| `limites` | — | Composiciones de 16×16 a 4000×50, gravedad en cualquier dirección hasta 20 000 px/s² | Contención; un cuerpo solo acaba apoyado en la pared hacia la que tira la gravedad |
-| `energia` | — | Sin gravedad, caja cerrada, 2–16 cuerpos con velocidades y rebotes al azar | La energía cinética nunca supera la inicial ×1,1 |
+| `particulasLetras` | 40 000 | Emisores con 1–5 letras como plantillas, tamaños, vida, giro, dispersión, cubo de trazo | Finitas, dentro de la composición, vida, ventana de emisión y máximo; aviso si no caben |
+| `particulasFormas` | 80 000 | Igual con formas (incluidos aros y trazos) | Ídem |
+| `rebote` | 200 000 | Círculos, cajas, polígonos y letras con rebote 0–1 | Nunca más alto que de donde cayó (centro de masas); un círculo sube ≈ e²·h |
+| `colchon` | 30 000 | Un cuerpo pesado (hasta 200×) cae sobre una cama de 5–40 cuerpos | Sin solapes más allá de lo que avanza un subpaso; nada sale |
+| `limites` | 170 000 | Composiciones de 16×16 a 4000×50, gravedad en cualquier dirección hasta 20 000 px/s² | Contención; un cuerpo solo acaba apoyado en la pared hacia la que tira la gravedad |
+| `energia` | 80 000 | Sin gravedad, caja cerrada, 2–16 cuerpos con velocidades y rebotes al azar | La energía cinética nunca supera la inicial ×1,1 |
 
 ### Fallos encontrados y corregidos (cada uno con regresión que falla con el motor anterior, salvo donde se indica)
 
@@ -294,6 +294,20 @@ Objetivo: 1 000 000 de escenas con todas las formas y tipos de capa. Cada famili
 | **M17** | «D» de Inter Black a 32 px (contorno en escalera) | Piezas cubren el contorno | Esquina 1,3 px fuera | Puntos soldados a 0,6 px antes de simplificar (peldaños de 0,59 px) y simplificación medida a la recta infinita | Solo se quitan repetidos exactos antes; simplificación (motor y trazado) medida al segmento | M17 |
 | **M18** | Bézier con tiradores más largos que la cuerda (host) | Contorno hasta la punta | Punta ~3 px fuera; el borde visible se mete en el suelo | La planitud del tramo se medía a la recta infinita | Distancia al segmento | M18 (`geometry`) |
 | **M19** | Trazado que se cruza (figura en 8, lazo de un Bézier) | Cada lóbulo, como lo rellena After | Casco convexo: se rellenaba el hueco o se perdía una punta de 7 px | — | Se parte en cada cruce y se queda cada lóbulo; solo con más de 64 cruces se usa el casco (con aviso) | Prueba «figura en 8» actualizada (área 12 000, no 24 000) |
+| **M20** | Emisor ancho junto al techo de una composición cerrada | Partículas dentro | Hasta 30 px fuera (35 de 52 escenas de partículas fuera de la caja) | Nacían medio metidas en la pared y Box2D las expulsaba hacia fuera | Con el emisor dentro de la composición, cada partícula nace entera dentro | M20 |
+| **M21** | «/» de 14 px y 0,4 px de grosor | Cae y se apoya | Desaparece de la simulación (aviso «sin forma»; 26 escenas `rebote`) | Demasiado fina para trocearla: ninguna pieza | Caja orientada (eje principal, ≥ 1 px) por contorno, sin agujeros (M24: «:» diminuta, una caja por punto) | M21, M24 |
+| **M22** | Aro de trazo simétrico con rebote 1 | Gira alrededor de su centro | Centro de masas a 15 px del centro; sube 18 px por encima de donde salió | **Fallo de planck.js 1.0.0**: `PolygonShape.computeMass` calculaba la y del centro de masas con la x (`t.y=e.x+i.y`). Afectaba a centro de masas e inercia de toda pieza no centrada (letras, formas compuestas) | Parche de una línea en `src/engine/planck.min.js` (documentado en su cabecera) | M22 |
+| **M23** | Trazo con rebote 1 que toca el suelo con dos piezas a la vez | Nunca más alto | +1,4 % de energía en el subpaso del bote | El tope de energía por contacto se tomaba en el paso de impacto (TOI), ya con la gravedad del subpaso | Al final de cada subpaso, un cuerpo que ha rebotado contra algo fijo (sin uniones, fuerzas ni otros cuerpos móviles tocándolo) no acaba con más energía mecánica que al empezar | M23 |
+
+Herramienta: `--summary` borraba el progreso guardado si cambiaba la huella del motor (lo hizo durante la 1.ª pasada al subir
+la versión en `gravedad.jsx`; el proceso conservaba todo en memoria y el resumen final salió completo). Ahora solo lee.
+
+### 1.ª pasada (motor `268494606012f7b2`) — `qa/battery/mega-pase1/`
+
+1 000 000 de escenas distintas, 7 500 repeticiones de determinismo (0 diferencias), 19 503 s con 4 procesos. 344 con fallo
+(0,034 %): `letras` 70, `pngAlfa` 6, `capasAE` 18, `particulasLetras` 3, `particulasFormas` 61, `rebote` 62, `colchon` 101,
+`limites` 19, `energia` 4. Con M20–M24 la re-ejecución de esas 344 deja 132 (todas `rebote` resueltas; `colchon` 101 → 56;
+`letras` 70 → 34; partículas 64 → 10). Las que quedan son los casos abiertos de abajo.
 
 Descartado tras medir: construir los trazos como banda en inglete (cuadriláteros que comparten lado). Arreglaba el caso
 5006 pero un aro grueso que cae sobre una caja la dejaba 17 px dentro (aristas internas de Box2D); se volvió a las cajas.
@@ -315,6 +329,13 @@ encajadas entre las paredes); ocupación de partículas medida con la envolvente
 - Letra grande y densa que cae sobre otra pequeña en calidad Rápida/Normal: solape de 3–10 px que se va deshaciendo
   (29 casos de ~61 000 escenas de letras, 0,05 %). Con calidad 960 desaparece; subirla por relación de masas ralentizaría
   la mayoría de escenas con varias letras (la relación de masas no separa los casos malos de los buenos).
+- **Presión con relaciones de masa altas** (`colchon` 56, `letras` 28, `limites` 6 de la 1.ª pasada, re-ejecutadas): 34
+  `colchon` ya están en calidad 960 con la relación limitada (un cuerpo cientos de veces más pesado aplasta la cama: límite
+  de Box2D); el resto se arregla con calidad Alta/Máxima (22 de 56 `colchon` con 960), igual que el caso de letras.
+- Partículas apretadas contra la pared por otras o girando rápido (10 de 64): entran 4–14 px en la pared. Box2D no hace
+  choque continuo del giro.
+- `capasAE` 12: borde visible 3–5 px de lo esperado con trazos de escala no uniforme y Bézier en cúspide (ya abiertos).
+- `pngAlfa` 6: vértices a 1,3–2,8 px de las piezas en ruido de píxeles y texto de 33 px (hileras en diagonal).
 - Hileras de píxeles que solo se tocan por la esquina (alfa): no tienen grosor y no chocan (como antes).
 - Trazos con escala no uniforme: se usa la media geométrica del grosor (error hasta ¼ del medio grosor).
 
