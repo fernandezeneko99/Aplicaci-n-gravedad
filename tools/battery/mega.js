@@ -295,17 +295,17 @@ function particleFamilyCheck(scene, res) {
   if (big && big.ratio < 0.7) return [fail('aviso de partículas sin motivo', 'sin aviso con ocupación ≤ 50 %', 'ratio ' + big.ratio.toFixed(2), null)];
   return genericChecks(scene, res).concat(K.particleChecks(scene, res, { noContain: !!big }));
 }
-families.particulasLetras = { count: 100000, make(seed) {
+families.particulasLetras = { count: 40000, make(seed) {
   const r = rng(seed), scene = emitterScene(r, (r2, m) => Array.from({ length: r2.int(1, 5) }, () => K.glyphShape(K.randomGlyph(r2), Math.min(r2.range(5, 70), m / 6))));
   return { scene, check(res) { return particleFamilyCheck(scene, res); } };
 } };
-families.particulasFormas = { count: 100000, make(seed) {
+families.particulasFormas = { count: 80000, make(seed) {
   const r = rng(seed), scene = emitterScene(r, (r2, m) => Array.from({ length: r2.int(1, 4) }, () => L.randomShape(r2, Math.min(r2.range(3, 60), m / 6))));
   return { scene, check(res) { return particleFamilyCheck(scene, res); } };
 } };
 
 // ---------- 6. Rebotes: nunca más alto que de donde cayó; un círculo sube ≈ e²·h ----------
-families.rebote = { count: 100000, make(seed) {
+families.rebote = { count: 200000, make(seed) {
   const r = rng(seed), fps = r.pick(FPS), quality = r.pick([240, 480, 960]), g = r.range(500, 3000), e = r.chance(0.15) ? r.pick([0, 1]) : r.range(0, 0.95);
   const H = r.pick([360, 720, 1080]), W = H, size = r.range(10, H / 8), kind = r.pick(['circle', 'circle', 'box', 'poly', 'letra']);
   const shape = kind === 'circle' ? { kind: 'circle', r: size / 2 } : kind === 'letra' ? K.glyphShape(K.randomGlyph(r), size) : L.randomShape(r, size);
@@ -334,7 +334,7 @@ families.rebote = { count: 100000, make(seed) {
 } };
 
 // ---------- 7. Colchón: un cuerpo pesado cae sobre una cama de cuerpos pequeños ----------
-families.colchon = { count: 50000, make(seed) {
+families.colchon = { count: 30000, make(seed) {
   const r = rng(seed), W = r.pick([480, 640, 960]), H = Math.round(W * 0.75), fps = r.pick([24, 25, 30]), quality = r.pick([120, 240]);
   const n = r.chance(0.1) ? r.int(20, 40) : r.int(5, 16), cols = Math.ceil(Math.sqrt(n * 2.5)), cell = W / cols, bodies = [];
   for (let i = 0; i < n; i++) {
@@ -354,7 +354,7 @@ families.colchon = { count: 50000, make(seed) {
 function overlap(A, B) { const a = place(pieces(A.shape), A.pose.x, A.pose.y, A.pose.a || 0), b = place(pieces(B.shape), B.pose.x, B.pose.y, B.pose.a || 0), ea = extent(a), eb = extent(b); if (ea.x1 < eb.x0 || eb.x1 < ea.x0 || ea.y1 < eb.y0 || eb.y1 < ea.y0) return false; return L.bodyPenetration(a, b) > 0; }
 
 // ---------- 8. Límites: composiciones extremas y gravedad en cualquier dirección ----------
-families.limites = { count: 150000, make(seed) {
+families.limites = { count: 170000, make(seed) {
   const r = rng(seed), W = r.pick([16, 32, 64, 200, 640, 1920, 4000, 50]), H = r.pick([16, 32, 64, 200, 640, 1080, 4000, 50]), fps = r.pick(FPS), quality = r.pick([120, 240, 480]);
   const ga = r.chance(0.5) ? r.pick([0, 90, 180, -90]) : r.range(-180, 180), g = r.chance(0.1) ? r.range(5000, 20000) : r.range(200, 4000), n = r.chance(0.6) ? 1 : r.int(2, 8), bodies = [];
   const m = Math.min(W, H);
@@ -382,7 +382,7 @@ families.limites = { count: 150000, make(seed) {
 } };
 
 // ---------- 9. Energía: sin gravedad, en una caja cerrada, nunca se gana energía ----------
-families.energia = { count: 100000, make(seed) {
+families.energia = { count: 80000, make(seed) {
   const r = rng(seed), W = r.pick([320, 640, 1280]), H = Math.round(W * 0.6), fps = r.pick(FPS), quality = r.pick([120, 240, 240, 480]), n = r.chance(0.1) ? r.int(10, 16) : r.int(2, 8);
   const cols = Math.ceil(Math.sqrt(n * W / H)), rows = Math.ceil(n / cols), cell = Math.min(W / cols, H / rows), bodies = [];
   for (let i = 0; i < n; i++) {

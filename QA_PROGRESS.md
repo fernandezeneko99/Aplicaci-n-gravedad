@@ -254,6 +254,55 @@ Detenido tras ~11 900 escenas al aparecer 2 fallos reales en `aleatorias` (semil
 partículas apretadas, sin aviso; ningún aviso en escenas sin uniones, comprobado en cada escena).
 Repetir un caso: `node tools/battery/run.js --family <familia> --seed <n>`.
 
+## Megabatería (sesión 3) — `tools/battery/mega.js`, `node tools/battery/run.js --suite mega`
+
+Objetivo: 1 000 000 de escenas con todas las formas y tipos de capa. Cada familia compara con una referencia independiente:
+
+| Familia | Escenas | Qué prueba | Oráculo |
+|---|---|---|---|
+| `letras` | 150 000 | Letras reales de 8 fuentes (DejaVu Sans/Serif, FreeSerif cursiva, Inter Black/Thin, JetBrains Mono, Courier, IPA Gothic japonés), 6–260 px, giradas y en espejo, 1–6 por escena | Las piezas cubren el contorno (≤ 1,3 px; 3 px bajo 12 px); reposo con el borde visible en el suelo; sin salirse ni solaparse |
+| `pngAlfa` | 150 000 | PNG sin fondo: manchas, aros, islas, estrellas, barras, ruido, líneas de 1 px, letras, degradados, un píxel, vacío, agujeros; RGBA 8/16, gris+alfa, paleta 1/2/4/8 bits, gris/RGB con tRNS; filtros 0–4, IDAT partido, compresión 0–9 | Codificador propio: el alfa decodificado es el esperado píxel a píxel; el contorno cubre lo opaco y deja fuera lo transparente (par-impar); la capa cae y reposa |
+| `capasAE` | 100 000 | De extremo a extremo con el After simulado: capas de forma (rectángulo, elipse, estrella, polígono, Bézier, dos piezas, grupos escalados y girados, relleno/trazo/ambos), sólidos con máscaras (expansión, modo restar), texto, precomposiciones, metraje PNG; con obstáculo fijo | Claves escritas y finitas; borde visible (referencia analítica o del alfa) en el suelo; avisos esperados |
+| `particulasLetras` | — | Emisores con 1–5 letras como plantillas, tamaños, vida, giro, dispersión, cubo de trazo | Finitas, dentro de la composición, vida, ventana de emisión y máximo; aviso si no caben |
+| `particulasFormas` | — | Igual con formas (incluidos aros y trazos) | Ídem |
+| `rebote` | — | Círculos, cajas, polígonos y letras con rebote 0–1 | Nunca más alto que de donde cayó (centro de masas); un círculo sube ≈ e²·h |
+| `colchon` | — | Un cuerpo pesado (hasta 200×) cae sobre una cama de 5–40 cuerpos | Sin solapes más allá de lo que avanza un subpaso; nada sale |
+| `limites` | — | Composiciones de 16×16 a 4000×50, gravedad en cualquier dirección hasta 20 000 px/s² | Contención; un cuerpo solo acaba apoyado en la pared hacia la que tira la gravedad |
+| `energia` | — | Sin gravedad, caja cerrada, 2–16 cuerpos con velocidades y rebotes al azar | La energía cinética nunca supera la inicial ×1,1 |
+
+### Fallos encontrados y corregidos (cada uno con regresión que falla con el motor anterior, salvo donde se indica)
+
+| # | Caso mínimo | Esperado | Observado | Causa | Corrección | Prueba |
+|---|---|---|---|---|---|---|
+| **P1** | 90 aros de 3–5 px (emisor) apilados | Segundos | 24 min (escena 1437), 13 min (432) | Cada aro = 24 piezas; dos aros que se tocan, hasta 576 contactos | Curvas densas simplificadas (≤ 0,3 px); aros sellados si nada cabe por su hueco (misma masa); si algo cabe, grupo de aros que chocan entre sí por el contorno lleno; margen del árbol de colisiones a 1 px | `p1-rings` ×4 (1437: 130 s → 0,3 s) |
+| **M1** | Letra «X» de DejaVu Serif | Se simula | Cuelga 5 s y «Invalid array length» | 3+ vértices alineados: la envolvente de planck entra en bucle | Se quitan vértices alineados o casi repetidos antes de crear la pieza | M1 |
+| **M2** | Un punto de 2 px en un PNG de 300×300 | Choca el punto | Choca la caja entera (invisible) | Todo eran «motas» y se caía a la caja de la capa | Se queda la mayor; si nada forma contorno, la caja de los píxeles opacos; con alfa parcial bajo el umbral se reintenta | M2 |
+| **M3** | Dos zonas que se tocan por una esquina | Dos piezas | Contorno «cruzado» → casco convexo | El trazado pasaba dos veces por el mismo vértice | Giro a la derecha en los vértices con dos salidas; contornos pellizcados partidos; triangulación que no se rinde con vértices alineados | M3 (de 44 letras con falso aviso a 12, todas de < 20 px con trazos de décimas de píxel) |
+| **M4** | «%» de 8 px | Piezas cubren el contorno | Hueco de 3,3 px | Simplificación fija de 0,75 px | Tolerancia ≤ 4 % del tamaño del contorno; si simplificar cruza el contorno, se simplifica menos | M4 |
+| **M5** | Pelota con rebote 1 a 60 fps, calidad Rápida | Misma altura | +2 % por bote (acumulado) | Box2D devuelve la gravedad del subpaso al rebotar | Mínimo 2 subpasos por fotograma; 4 con rebotes ≥ 0,8 (aviso «calidad-rebote») | M5 |
+| **M6** | Polígonos con rebote 0,97–1 | Nunca más alto | Hasta un 44 % por encima del inicio | Restitución punto a punto de Box2D 2.x mete energía en cuerpos que giran | Rebote en pasada aparte (como Box2D 3) con reparto simultáneo entre puntos, media gravedad del subpaso y tope de energía por cuerpo | M6 ×2 (la caja recta protege de un fallo intermedio de esta sesión) |
+| **M7** | Montón de letras en 64×64 a 60 fps, calidad Rápida | Dentro | Una partícula 9 px fuera durante un fotograma | 1 subpaso por fotograma | Mínimo 2 subpasos | M7 |
+| **M8** | Cuerpo 145×/190× más denso que cae sobre otro | Sin solape | 7–16 px metido para siempre | Relación de densidades demasiado alta para un choque | Límite 150:1 (antes 1000:1, medido en pilas quietas) | Caso caótico: ver P2 |
+| **M9** | 90 letras a 12 fps desde un emisor puntual | Segundos | 200 s | Varias partículas nacían a la vez en el mismo punto | No nacen una dentro de otra en el mismo fotograma (la que no cabe espera); si van rápidas, cada una nace en su instante dentro del fotograma | M9 (200 s → 2 s) |
+| **M10** | Emisor que pide 5× la composición | Aviso | Minutos y partículas unas dentro de otras | — | Aviso «partículas que no caben» antes de calcular | M10 |
+| **M11** | «¥» de Inter Thin de 12 px | Ninguna parte en el suelo | 5 px dentro | Astilla de dos vértices descartada (efecto de M1) | Las agujas ≥ 1 px se crean como cajas finas | M11 (protege de M1) |
+| **M12** | Trazo en U de 8 px bajo un cuerpo 92× más denso | Nada cruzado | Una pieza cruzada en la pared | Presión, no velocidad | Paredes < 12 px con relación > 20:1 → calidad máxima; la regla de paredes finas cuenta también la caída; un relleno con trazo no es pared fina | M12 |
+
+Descartado tras medir: construir los trazos como banda en inglete (cuadriláteros que comparten lado). Arreglaba el caso
+5006 pero un aro grueso que cae sobre una caja la dejaba 17 px dentro (aristas internas de Box2D); se volvió a las cajas.
+
+Oráculos corregidos (no eran fallos del motor): cuerpos colocados medio fuera al girarlos; muestreo por fotograma que no
+ve la cima de un bote corto; anclaje frente a centro de masas; trazos con escala no uniforme (media geométrica, ±¼ del
+medio grosor); ruido de píxeles (64 islas mayores, sin motas); líneas más finas que un píxel del render; letras < 12 px.
+
+### Casos abiertos
+
+- **P2** (`qa/battery/abiertos/P2-colchon-5006.json`): con trazos gruesos (cajas solapadas en las uniones), un cuerpo
+  ligero empujado por otro unas 150× más denso puede quedar encajado ~7 px en una unión. Caótico (depende de la escena
+  exacta); la banda en inglete lo arreglaba pero rompía un caso simple y reproducible. Idea: banda con solape mínimo.
+- Trazados Bézier con bucles diminutos (tiradores muy largos): la simplificación puede quitar el bucle (≤ 2 px).
+- Trazos con escala no uniforme: se usa la media geométrica del grosor (error hasta ¼ del medio grosor).
+
 ## Registro de trabajo
 
 - Sesión 1 (QA): auditoría, reproducción de F1–F5. F1 corregido con registro de claves por capa; 19 pruebas de regresión
