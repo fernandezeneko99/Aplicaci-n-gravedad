@@ -277,7 +277,7 @@ Objetivo: 1 000 000 de escenas con todas las formas y tipos de capa. Cada famili
 | **P1** | 90 aros de 3–5 px (emisor) apilados | Segundos | 24 min (escena 1437), 13 min (432) | Cada aro = 24 piezas; dos aros que se tocan, hasta 576 contactos | Curvas densas simplificadas (≤ 0,3 px); aros sellados si nada cabe por su hueco (misma masa); si algo cabe, grupo de aros que chocan entre sí por el contorno lleno; margen del árbol de colisiones a 1 px | `p1-rings` ×4 (1437: 130 s → 0,3 s) |
 | **M1** | Letra «X» de DejaVu Serif | Se simula | Cuelga 5 s y «Invalid array length» | 3+ vértices alineados: la envolvente de planck entra en bucle | Se quitan vértices alineados o casi repetidos antes de crear la pieza | M1 |
 | **M2** | Un punto de 2 px en un PNG de 300×300 | Choca el punto | Choca la caja entera (invisible) | Todo eran «motas» y se caía a la caja de la capa | Se queda la mayor; si nada forma contorno, la caja de los píxeles opacos; con alfa parcial bajo el umbral se reintenta | M2 |
-| **M3** | Dos zonas que se tocan por una esquina | Dos piezas | Contorno «cruzado» → casco convexo | El trazado pasaba dos veces por el mismo vértice | Giro a la derecha en los vértices con dos salidas; contornos pellizcados partidos; triangulación que no se rinde con vértices alineados | M3 (de 44 letras con falso aviso a 12, todas de < 20 px con trazos de décimas de píxel) |
+| **M3** | Dos zonas que se tocan por una esquina | Dos piezas | Contorno «cruzado» → casco convexo | El trazado pasaba dos veces por el mismo vértice | Contornos pellizcados partidos en lazos (ver M14 para el sentido de giro); triangulación que no se rinde con vértices alineados | M3 (de 44 letras con falso aviso a 12, todas de < 20 px con trazos de décimas de píxel) |
 | **M4** | «%» de 8 px | Piezas cubren el contorno | Hueco de 3,3 px | Simplificación fija de 0,75 px | Tolerancia ≤ 4 % del tamaño del contorno; si simplificar cruza el contorno, se simplifica menos | M4 |
 | **M5** | Pelota con rebote 1 a 60 fps, calidad Rápida | Misma altura | +2 % por bote (acumulado) | Box2D devuelve la gravedad del subpaso al rebotar | Mínimo 2 subpasos por fotograma; 4 con rebotes ≥ 0,8 (aviso «calidad-rebote») | M5 |
 | **M6** | Polígonos con rebote 0,97–1 | Nunca más alto | Hasta un 44 % por encima del inicio | Restitución punto a punto de Box2D 2.x mete energía en cuerpos que giran | Rebote en pasada aparte (como Box2D 3) con reparto simultáneo entre puntos, media gravedad del subpaso y tope de energía por cuerpo | M6 ×2 (la caja recta protege de un fallo intermedio de esta sesión) |
@@ -287,20 +287,35 @@ Objetivo: 1 000 000 de escenas con todas las formas y tipos de capa. Cada famili
 | **M10** | Emisor que pide 5× la composición | Aviso | Minutos y partículas unas dentro de otras | — | Aviso «partículas que no caben» antes de calcular | M10 |
 | **M11** | «¥» de Inter Thin de 12 px | Ninguna parte en el suelo | 5 px dentro | Astilla de dos vértices descartada (efecto de M1) | Las agujas ≥ 1 px se crean como cajas finas | M11 (protege de M1) |
 | **M12** | Trazo en U de 8 px bajo un cuerpo 92× más denso | Nada cruzado | Una pieza cruzada en la pared | Presión, no velocidad | Paredes < 12 px con relación > 20:1 → calidad máxima; la regla de paredes finas cuenta también la caída; un relleno con trazo no es pared fina | M12 |
+| **M13** | Dos letras con densidades 115:1 a 240 pasos/s | Sin solape | 11 px una dentro de otra | Con el límite en 150:1 el tramo de calidad 960 (desde 200:1) ya no se alcanzaba | Calidad 960 desde 60:1 | M13 |
+| **M14** | Barra diagonal de 2 px y 300 px en una precomposición | Choca entera | Solo choca un trozo de 8 px; el resto atraviesa el suelo (81 px) | Con giro a la derecha, los píxeles en diagonal se separaban en cientos de motas descartadas | Giro a la izquierda (8-vecinos unidos); el motor parte el contorno pellizcado | M14 |
+| **M15** | Contorno con una sola púa de ida y vuelta (píxel tocado por la esquina) | Púa quitada | Se devolvía el contorno con la púa | `unpinch` solo usaba los lazos si había 2 o más | Con un solo lazo válido, se usa ese lazo | M15 (1 717 de los 1 749 fallos `pngAlfa` de la 1.ª pasada) |
+| **M16** | Isla de 6×7 px en una precomposición de 300 px | La isla choca | Atraviesa el suelo (69 px) | Motas = menos del 0,05 % de la imagen | Motas = menos de 2×2 px; las 64 islas mayores por área (antes por número de vértices) | M16 |
+| **M17** | «D» de Inter Black a 32 px (contorno en escalera) | Piezas cubren el contorno | Esquina 1,3 px fuera | Puntos soldados a 0,6 px antes de simplificar (peldaños de 0,59 px) y simplificación medida a la recta infinita | Solo se quitan repetidos exactos antes; simplificación (motor y trazado) medida al segmento | M17 |
+| **M18** | Bézier con tiradores más largos que la cuerda (host) | Contorno hasta la punta | Punta ~3 px fuera; el borde visible se mete en el suelo | La planitud del tramo se medía a la recta infinita | Distancia al segmento | M18 (`geometry`) |
+| **M19** | Trazado que se cruza (figura en 8, lazo de un Bézier) | Cada lóbulo, como lo rellena After | Casco convexo: se rellenaba el hueco o se perdía una punta de 7 px | — | Se parte en cada cruce y se queda cada lóbulo; solo con más de 64 cruces se usa el casco (con aviso) | Prueba «figura en 8» actualizada (área 12 000, no 24 000) |
 
 Descartado tras medir: construir los trazos como banda en inglete (cuadriláteros que comparten lado). Arreglaba el caso
 5006 pero un aro grueso que cae sobre una caja la dejaba 17 px dentro (aristas internas de Box2D); se volvió a las cajas.
 
 Oráculos corregidos (no eran fallos del motor): cuerpos colocados medio fuera al girarlos; muestreo por fotograma que no
 ve la cima de un bote corto; anclaje frente a centro de masas; trazos con escala no uniforme (media geométrica, ±¼ del
-medio grosor); ruido de píxeles (64 islas mayores, sin motas); líneas más finas que un píxel del render; letras < 12 px.
+medio grosor); ruido de píxeles (64 islas mayores, sin motas); líneas más finas que un píxel del render; letras < 12 px;
+alfa tenue (bajo el umbral se reintenta con alfa ≥ 1); PNG con lo opaco lejos del ancla (se coloca lo visible dentro);
+púas sin área (hileras de píxeles en diagonal, sin grosor que chocar); capas tan anchas como la composición (quedan
+encajadas entre las paredes); ocupación de partículas medida con la envolvente, como el motor.
 
 ### Casos abiertos
 
 - **P2** (`qa/battery/abiertos/P2-colchon-5006.json`): con trazos gruesos (cajas solapadas en las uniones), un cuerpo
   ligero empujado por otro unas 150× más denso puede quedar encajado ~7 px en una unión. Caótico (depende de la escena
   exacta); la banda en inglete lo arreglaba pero rompía un caso simple y reproducible. Idea: banda con solape mínimo.
-- Trazados Bézier con bucles diminutos (tiradores muy largos): la simplificación puede quitar el bucle (≤ 2 px).
+- Bézier con tiradores invertidos (punta en cúspide de anchura casi nula): esa punta no tiene grosor que chocar y el
+  borde visible puede quedar hasta ~1,2 px por debajo de lo esperado (3 casos de 41 000 capas de forma).
+- Letra grande y densa que cae sobre otra pequeña en calidad Rápida/Normal: solape de 3–10 px que se va deshaciendo
+  (29 casos de ~61 000 escenas de letras, 0,05 %). Con calidad 960 desaparece; subirla por relación de masas ralentizaría
+  la mayoría de escenas con varias letras (la relación de masas no separa los casos malos de los buenos).
+- Hileras de píxeles que solo se tocan por la esquina (alfa): no tienen grosor y no chocan (como antes).
 - Trazos con escala no uniforme: se usa la media geométrica del grosor (error hasta ¼ del medio grosor).
 
 ## Registro de trabajo
