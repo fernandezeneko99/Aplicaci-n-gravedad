@@ -32,7 +32,13 @@ function decompositionCheck(shape, tol) {
     // Contornos de menos de 1,5 px de grosor (2·área/perímetro): líneas finísimas que el motor descarta (no pueden chocar).
     let per = 0; for (let i = 0; i < c.length; i++) per += Math.hypot(c[(i + 1) % c.length][0] - c[i][0], c[(i + 1) % c.length][1] - c[i][1]);
     if (Math.abs(Sim.area(c)) < 2 || 2 * Math.abs(Sim.area(c)) / Math.max(1e-9, per) < 1.5) continue;
-    for (const p of c) {
+    for (let i = 0; i < c.length; i++) {
+      // Punta de una púa de ida y vuelta (área nula): una hilera de píxeles que solo se tocan por la esquina. No tiene grosor que chocar.
+      const p = c[i], a = c[(i + c.length - 1) % c.length], b = c[(i + 1) % c.length], ux = p[0] - a[0], uy = p[1] - a[1], wx = b[0] - p[0], wy = b[1] - p[1];
+      if (ux * wx + uy * wy < 0 && Math.abs(ux * wy - uy * wx) < 0.05 * Math.hypot(ux, uy) * Math.hypot(wx, wy)) continue;
+      // …o un vértice a lo largo de esa púa: está sobre otro lado no vecino del mismo contorno (ida y vuelta).
+      let onSpike = false; for (let j = 0; j < c.length && !onSpike; j++) { if (j === i || (j + 1) % c.length === i) continue; if (segDist(p, c[j], c[(j + 1) % c.length]) < 0.05) onSpike = true; }
+      if (onSpike) continue;
       let d = Infinity; for (const q of built.pieces) { d = Math.min(d, polyDist(q, p)); if (!d) break; }
       if (d > tol) return [fail('descomposición cubre el contorno', 'cada vértice a ≤ ' + tol + ' px de una pieza', 'vértice (' + p[0].toFixed(1) + ', ' + p[1].toFixed(1) + ') a ' + d.toFixed(2) + ' px', null)];
     }
@@ -121,7 +127,9 @@ families.pngAlfa = { count: 150000, make(seed) {
 
       return { fails: [fail('trazar alfa', known ? 'error coherente con el contenido' : 'sin errores', label + ' (' + any + ' px opacos): ' + e.message, null)] };
     }
-    if (!any) return { fails: [fail('trazar alfa vacío', 'error «sin píxeles opacos»', contours.length + ' contornos', null)] };
+    // Nada llega al umbral: el trazado reintenta con alfa ≥ 1 (una imagen muy tenue sigue siendo un cuerpo); solo sin ningún píxel visible debe fallar.
+    if (!any && !enc.expected.some((a) => a > 0)) return { fails: [fail('trazar alfa vacío', 'error «sin píxeles opacos»', contours.length + ' contornos', null)] };
+    if (!any) { for (let i = 0; i < opaque.length; i++) if (enc.expected[i] > 0) { opaque[i] = 1; any++; } }
     for (const c of contours) for (const p of c) if (p[0] < 0 || p[1] < 0 || p[0] > src.w || p[1] > src.h) return { fails: [fail('contorno dentro de la imagen', '0..' + src.w + ' × 0..' + src.h, label + ': (' + p + ')', null)] };
     // Cobertura (par-impar sobre todos los contornos): píxeles lejos del borde están dentro si son opacos y fuera si no.
     // Un único rectángulo igual a la caja de los píxeles opacos: es el último recurso del trazado (nada formaba contorno).
@@ -138,9 +146,11 @@ families.pngAlfa = { count: 150000, make(seed) {
     // Simulación: la imagen como capa dinámica que cae (escala al azar, como una capa escalada en After).
     const scale = r.pick([0.25, 0.5, 1, 1, 2, 4]), cx = src.w / 2, cy = src.h / 2;
     const shape = { kind: 'poly', contours: contours.map((c) => c.map((p) => [(p[0] - cx) * scale, (p[1] - cy) * scale])) };
-    const d = decompositionCheck(shape); if (d.length) { d[0].observed = label + ': ' + d[0].observed; return { fails: d }; }
+    const d = decompositionCheck(shape); if (process.env.MEGA_DEBUG && d.length) require("fs").writeFileSync(path.join(os.tmpdir(), "gravedad-mega-forma.json"), JSON.stringify(shape)); if (d.length) { d[0].observed = label + ': ' + d[0].observed; return { fails: d }; }
     const ext = extent(pieces(shape)), size = Math.max(ext.x1 - ext.x0, ext.y1 - ext.y0), W = Math.max(320, Math.ceil(size * 3)), H = Math.max(240, Math.ceil(size * 2.5));
     const scene = { fps: 25, frames: settleFrames(H, 1500, 25, 2), width: W, height: H, world: { gravity: 1500, floor: true, sides: true, quality: 240 }, bodies: [{ id: 'png', type: 'dynamic', pose: { x: W / 2, y: H * 0.3, a: r.range(0, 360) }, shape, material: { friction: 0.8, restitution: 0.05 } }] };
+    // El punto de anclaje puede quedar lejos de lo opaco (una mancha en la esquina de un PNG grande): se coloca lo visible dentro.
+    fit(scene.bodies[0], W, H);
     const res = Sim.run(JSON.parse(JSON.stringify(scene)));
     // Contorno demasiado pequeño para colisionar: el motor lo ignora con el aviso «sin-forma» (correcto).
     if (!res.bodies.png) return { fails: res.warnings.some((w) => w.id === 'png' && w.code === 'sin-forma') && size < 4 ? [] : [fail('cuerpo de la imagen', 'cuerpo creado (o aviso sin-forma si mide < 4 px)', label + ' ' + size.toFixed(1) + ' px: ' + JSON.stringify(res.warnings), null)], res, scene };
@@ -236,7 +246,7 @@ families.capasAE = { count: 100000, make(seed) {
     }
     sel([layer]); const as = h.call('assign', { mode: 'dynamic' });
     if (!as.ok) return { fails: [fail('asignar Dinámico', 'ok', kind + ': ' + as.error, null)] };
-    const io = { tempDir: M.tmp, async call(m, a) { const x = h.call(m, a); if (!x.ok) throw Error(x.error); return x.data; }, async readAlpha(job) { const t = Raster.traceFile(job.file); try { fs.unlinkSync(job.file); } catch (e) {} return t; }, async writeText(n, t) { const f = path.join(M.tmp, process.pid + '-' + n); fs.writeFileSync(f, t); return f; }, progress() {} };
+    const io = { tempDir: M.tmp, async call(m, a) { const x = h.call(m, a); if (!x.ok) throw Error(x.error); return x.data; }, async readAlpha(job) { const t = Raster.traceFile(job.file); if (process.env.MEGA_DEBUG) { fs.copyFileSync(job.file, path.join(os.tmpdir(), "gravedad-mega-alfa.png")); fs.writeFileSync(path.join(os.tmpdir(), "gravedad-mega-contornos.json"), JSON.stringify(t)); } try { fs.unlinkSync(job.file); } catch (e) {} return t; }, async writeText(n, t) { const f = path.join(M.tmp, process.pid + '-' + n); fs.writeFileSync(f, t); return f; }, progress() {} };
     let out;
     try { out = await M.Pipeline.simulate(io); } catch (e) {
       if (ref === null && kind !== 'forma+obstaculo' && /sin forma|opac/i.test(e.message)) return { fails: [] };
@@ -252,6 +262,7 @@ families.capasAE = { count: 100000, make(seed) {
     for (const k of P.keys) if (!k.v.every(Number.isFinite)) return { fails: fails.concat([fail('claves finitas', 'números', JSON.stringify(k.v), null)]) };
     // Solo si la capa ya está quieta (las claves se recortan al quedar quieta; si llegan al final, aún se mueve).
     const K5 = P.keys.slice(-6), moving = K5.length >= 2 && Math.hypot(K5[K5.length - 1].v[0] - K5[0].v[0], K5[K5.length - 1].v[1] - K5[0].v[1]) > 1 && K5[K5.length - 1].t >= c.workAreaDuration - 3 / 25;
+    if (process.env.MEGA_DEBUG) { const T = layer.property('ADBE Transform Group'), RR = T.property('ADBE Rotate Z'); console.log('rotación', RR.numKeys ? JSON.stringify(RR.keys.slice(-2).map((k) => [k.t, k.v])) : RR.value, 'ancla', JSON.stringify(T.property('ADBE Anchor Point').value), 'escala', JSON.stringify(T.property('ADBE Scale').value), 'pose', JSON.stringify(out.scene.bodies[0].pose)); }
     if (process.env.MEGA_DEBUG) console.log('últimas claves', JSON.stringify(K5.map((k) => [k.t, k.v.map((v) => +v.toFixed(2))])), 'moviéndose', moving);
     // Si el alfa no se pudo leer (nada visible al renderizar), el panel usa la caja de la capa y lo avisa: correcto.
     if (out.warnings.some((w) => /se usa su caja/.test(w))) ref = null;
@@ -261,7 +272,8 @@ families.capasAE = { count: 100000, make(seed) {
         // Alfa: nada grueso se hunde y la capa no flota (algo llega al suelo).
         const yt = ref.thick.points.length ? M.layers.lowest(layer, ref.thick) : -Infinity;
         if (yt - H > tol) fails.push(fail('parte gruesa hundida en el suelo (' + kind + ')', '≤ ' + tol.toFixed(1) + ' px', (yt - H).toFixed(2) + ' px', null));
-        else if (y - H < -tol) fails.push(fail('capa flotando (' + kind + ')', 'algo a ≤ ' + tol.toFixed(1) + ' px del suelo', (y - H).toFixed(2) + ' px', null));
+        // Un cuerpo casi tan ancho como la composición puede quedar encajado entre las paredes, inclinado: no flota.
+        else if (y - H < -tol && extent(pieces(out.scene.bodies[0].shape)).x1 - extent(pieces(out.scene.bodies[0].shape)).x0 < W * 0.9) fails.push(fail('capa flotando (' + kind + ')', 'algo a ≤ ' + tol.toFixed(1) + ' px del suelo', (y - H).toFixed(2) + ' px', null));
       } else if (Math.abs(y - H) > tol && !(kind === 'mascara' && y - H <= 1.5 && y - H >= -tol)) fails.push(fail('borde visible en el suelo (' + kind + ')', '0 ±' + tol.toFixed(1) + ' px', (y - H).toFixed(2) + ' px', null));
     }
     return { fails };
@@ -285,12 +297,14 @@ function emitterScene(r, shapesFor) {
   // mitad de la composición; un 5 % se llena de más a propósito (y se cortan a 8 fotogramas) para probar el aviso.
   const over = r.chance(0.05);
   if (over) emitters.forEach((e) => { e.lifetime = 0; e.to = undefined; });
-  let fill = 0; const est = emitters.map((e) => { let mean = 0; for (const sh of e.shapes) { const ex = extent(pieces(sh)); mean += (ex.x1 - ex.x0) * (ex.y1 - ex.y0) * 0.8; } mean /= e.shapes.length; const rate = e.track[0][3], alive = e.lifetime > 0 ? Math.min(e.max, Math.ceil(rate * e.lifetime) + 1) : e.max, a = alive * mean * e.size * e.size * (1 + e.sizeVariation * e.sizeVariation / 3); fill += a; return a; });
+  let fill = 0; const est = emitters.map((e) => { let mean = 0; for (const sh of e.shapes) mean += hullArea(sh); mean /= e.shapes.length; const rate = e.track[0][3], alive = e.lifetime > 0 ? Math.min(e.max, Math.ceil(rate * e.lifetime) + 1) : e.max, a = alive * mean * e.size * e.size * (1 + e.sizeVariation * e.sizeVariation / 3); fill += a; return a; });
   const room = W * H;
   if (!over && fill > room * 0.5) emitters.forEach((e) => { e.max = Math.max(1, Math.floor(e.max * room * 0.5 / fill)); });
   if (over && fill < room * 1.5) emitters.forEach((e) => { e.max = Math.ceil(e.max * room * 1.5 / Math.max(1, fill)); });
   return { fps, frames: over ? 8 : r.chance(0.1) ? r.int(60, 120) : r.int(12, 50), width: W, height: H, overfilled: over && closed, world: { gravity: r.range(0, 3000), gravityAngle: r.chance(0.2) ? r.range(-180, 180) : 0, floor: true, sides: closed, ceiling: closed, quality, airDrag: r.chance(0.2) ? r.range(0, 2) : 0 }, bodies, emitters };
 }
+// Área de la envolvente convexa de la forma (la misma medida que usa el motor para el aviso «no caben»).
+function hullArea(sh) { const pts = []; let circle = false; for (const p of pieces(sh)) { if (p.circle) { circle = true; const c = p.circle; pts.push([c.x - c.r, c.y - c.r], [c.x + c.r, c.y - c.r], [c.x + c.r, c.y + c.r], [c.x - c.r, c.y + c.r]); } else pts.push(...p.poly); } return pts.length >= 3 ? Math.abs(Sim.area(Sim.hull(pts))) * (circle ? 0.785 : 1) : 0; }
 function particleFamilyCheck(scene, res) {
   if (scene.overfilled) return res.warnings.some((w) => w.code === 'particulas-no-caben') ? [] : [fail('aviso de partículas que no caben', 'aviso particulas-no-caben', JSON.stringify(res.warnings), null)];
   const big = res.warnings.find((w) => w.code === 'particulas-no-caben');

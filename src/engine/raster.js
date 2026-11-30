@@ -66,7 +66,8 @@ function decode(buffer) {
 function simplify(points, eps) {
   if (points.length < 3) return points;
   var first = points[0], last = points[points.length - 1], dx = last[0] - first[0], dy = last[1] - first[1], len = Math.max(1e-9, Math.sqrt(dx * dx + dy * dy)), max = 0, index = 0;
-  for (var i = 1; i < points.length - 1; i++) { var d = Math.abs(dy * points[i][0] - dx * points[i][1] + last[0] * first[1] - last[1] * first[0]) / len; if (d > max) { max = d; index = i; } }
+  // Distancia al segmento (no a la recta): lo que sobresale por un extremo no se pierde.
+  for (var i = 1; i < points.length - 1; i++) { var t = Math.max(0, Math.min(1, ((points[i][0] - first[0]) * dx + (points[i][1] - first[1]) * dy) / (len * len))), ex = points[i][0] - first[0] - t * dx, ey = points[i][1] - first[1] - t * dy, d = Math.sqrt(ex * ex + ey * ey); if (d > max) { max = d; index = i; } }
   if (max <= eps) return [first, last];
   return simplify(points.slice(0, index + 1), eps).slice(0, -1).concat(simplify(points.slice(index), eps));
 }
@@ -134,10 +135,9 @@ function trace(img, options) {
     if (crossing(reduced)) { reduced = reduce(eps / 3); if (crossing(reduced)) reduced = poly; }
     if (reduced.length >= 3) contours.push(reduced.map(function (p) { return [Math.min(w, p[0] * step), Math.min(h, p[1] * step)]; }));
   }
-  // Se descartan motas: menos del 0,05 % de la imagen.
-  // Si todo son motas (un punto pequeño en una imagen grande), se queda la mayor: antes se caía a la caja de la capa y el
-  // objeto chocaba con una zona invisible.
-  var min = Math.max(4, w * h * 0.0005), areaOf = function (c) { var a = 0; for (var i = 0; i < c.length; i++) { var q = c[(i + 1) % c.length]; a += c[i][0] * q[1] - q[0] * c[i][1]; } return Math.abs(a / 2); };
+  // Se descartan motas de menos de 4 píxeles (2×2). Antes el umbral era el 0,05 % de la imagen: en una precomposición
+  // de 300 px eso quitaba islas visibles de 6×7 px, que atravesaban el suelo. El ruido se limita abajo (64 mayores).
+  var min = 4 * step * step, areaOf = function (c) { var a = 0; for (var i = 0; i < c.length; i++) { var q = c[(i + 1) % c.length]; a += c[i][0] * q[1] - q[0] * c[i][1]; } return Math.abs(a / 2); };
   var kept = contours.filter(function (c) { return areaOf(c) >= min; });
   if (!kept.length && contours.length) kept = [contours.reduce(function (b, c) { return areaOf(c) > areaOf(b) ? c : b; })];
   // Unos pocos píxeles opacos que no llegan a formar contorno: su caja (no la de toda la capa, que es invisible).
@@ -147,7 +147,8 @@ function trace(img, options) {
     kept = [[[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1]].map(function (p) { return [Math.min(w, p[0] * step), Math.min(h, p[1] * step)]; })];
   }
   contours = kept;
-  contours.sort(function (a, b) { return b.length - a.length; });
+  // Las 64 mayores por área (por número de vértices se quedaba un borde dentado y se perdía una isla compacta mayor).
+  contours.sort(function (a, b) { return areaOf(b) - areaOf(a); });
   if (contours.length > 64) contours = contours.slice(0, 64);
   if (!contours.length) throw Error('La imagen no tiene zonas opacas suficientes.');
   return contours;

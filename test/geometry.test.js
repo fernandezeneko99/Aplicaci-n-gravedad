@@ -297,12 +297,17 @@ test('formas forzadas: Caja y Círculo usan los límites de la capa', async () =
   }
 });
 
-test('trazado que se cruza (figura en 8): colisiona con aviso, sin romperse', async () => {
+// Antes se usaba su casco convexo (con aviso): el hueco entre los lóbulos chocaba. Ahora se parte en el cruce y cada
+// lóbulo es una pieza, como lo rellena After (regla no nula).
+test('trazado que se cruza (figura en 8): dos lóbulos, sin rellenar el hueco, sin romperse', async () => {
   const { h, c } = setup();
   const l = shapeLayer(c, { name: 'ocho', contents: [{ path: [[-100, -60], [100, 60], [100, -60], [-100, 60]] }, { fill: true }] });
   const out = await simulate(h, c, [l]);
-  assert.ok(out.warnings.some((w) => /se cruza/.test(w)), out.warnings.join(' | '));
+  assert.ok(!out.warnings.some((w) => /se cruza/.test(w)), out.warnings.join(' | '));
   assert.ok(l.transform.position.keys.slice(-1)[0].v[1] < H, 'no atraviesa el suelo');
+  const Sim = require('../src/engine/sim.js'), d = Sim.decompose([[[-100, -60], [100, 60], [100, -60], [-100, 60]]]);
+  const total = d.pieces.reduce((s, q) => s + Math.abs(Sim.area(q)), 0);
+  assert.ok(Math.abs(total - 12000) < 50, 'área ' + total.toFixed(0) + ' (dos triángulos: 12000; casco: 24000)');
 });
 
 // ---------- Rendimiento ----------
@@ -367,4 +372,15 @@ test('montón de 30 formas mezcladas: sin penetraciones visibles y todas dentro'
   // 2 px como en la batería: un montón de 30 formas es caótico y cualquier cambio del motor mueve este máximo ±0,2 px.
   assert.ok(worst <= 2, 'penetración máxima ' + worst.toFixed(2) + ' px (' + where + ')');
   polys.forEach((p, i) => p.forEach((q) => assert.ok(q[0] > -2 && q[0] < W + 2 && q[1] < H + 2, layers[i].name + ' fuera de la composición: ' + q)));
+});
+
+// M18 (megabatería, capasAE 13860): la planitud de un tramo Bézier se medía contra la recta infinita; con tiradores
+// alineados con la cuerda pero más largos que ella la curva sobresale por el extremo y esa punta (~3 px) se perdía.
+test('M18 · Bézier con tiradores que sobrepasan la cuerda: el contorno llega hasta la punta de la curva', async () => {
+  const { h, c } = setup(1);
+  const it = { path: [[26.98, 0], [-22.46, 38.91], [-15.16, -26.25]], inT: [[-14.49, 11.67], [7.17, -4.43], [5.38, 14.13]], outT: [[14.49, -11.67], [-7.17, 4.43], [-5.38, -14.13]] };
+  const l = shapeLayer(c, { name: 'punta', pos: [W / 2, H / 3], contents: [Object.assign({}, it), { fill: true }] });
+  const out = await simulate(h, c, [l]);
+  const contour = out.scene.bodies[0].shape.contours[0], ref = samples(it), maxX = (pts) => Math.max(...pts.map((p) => p[0]));
+  assert.ok(maxX(ref) - maxX(contour) < 0.5, 'la punta queda ' + (maxX(ref) - maxX(contour)).toFixed(2) + ' px fuera del contorno');
 });

@@ -148,3 +148,36 @@ test('M13 · letra 115× más densa sobre otra letra: no quedan una dentro de ot
   const pen = L.bodyPenetration(L.place(L.pieces(A.shape), ...L.frameOf(r.bodies.c3, k)), L.place(L.pieces(B.shape), ...L.frameOf(r.bodies.pesado, k)));
   assert.ok(pen <= 3, 'penetración ' + pen.toFixed(2) + ' px');
 });
+
+// M15: un contorno con una púa de ida y vuelta (área nula) y ningún otro lazo no se limpiaba: unpinch devolvía el
+// contorno original con la púa (caso de la batería pngAlfa 100184, píxel tocado solo por la esquina).
+test('M15 · contorno con una púa de área nula: unpinch la quita', () => {
+  const c = [[46, 128], [54, 128], [58, 140], [62, 140], [58, 144], [62, 160], [58, 160], [54, 164], [58, 160], [54, 156], [54, 132], [46, 132]];
+  const u = Sim.unpinch([c]);
+  assert.strictEqual(u.length, 1);
+  assert.ok(!u[0].some((p) => p[0] === 54 && p[1] === 164), 'la punta de la púa sigue en el contorno');
+  assert.strictEqual(u[0].length, c.length - 2);
+});
+
+// M16: las motas se medían en % de la imagen (0,05 %): en una imagen de 300 px una isla visible de 6×7 px se
+// descartaba y atravesaba el suelo (capasAE 34500, 69 px). Ahora solo se quitan motas de menos de 2×2 px.
+test('M16 · alfa: isla de 6×7 px junto a una forma grande en una imagen de 300 px: se conserva', () => {
+  const w = 300, h = 320, a = new Uint8Array(w * h);
+  for (let y = 10; y < 200; y++) for (let x = 20; x < 250; x++) a[y * w + x] = 255;
+  for (let y = 290; y < 297; y++) for (let x = 40; x < 46; x++) a[y * w + x] = 255;
+  const c = Raster.trace({ width: w, height: h, alpha: (x, y) => a[y * w + x] });
+  assert.ok(c.some((k) => k.every((p) => p[1] >= 289 && p[1] <= 298)), 'la isla inferior no tiene contorno');
+});
+
+// M17: «D» de Inter Black a 32 px: soldar puntos a 0,6 px antes de simplificar (peldaños de 0,59 px) y medir la
+// simplificación contra la recta, no el segmento, dejaban la esquina inferior 1,3 px fuera de las piezas.
+test('M17 · «D» en escalera: las piezas cubren cada vértice del contorno (≤ 0,8 px)', () => {
+  const c = [[-14.34, -16.1], [2.63, -16.1], [2.63, -15.51], [4.39, -15.51], [4.39, -14.93], [6.15, -14.93], [6.73, -13.76], [7.9, -13.76], [8.49, -12.59], [9.66, -12.59], [10.83, -11.42], [10.83, -10.25], [12, -9.66], [12, -8.49], [13.17, -7.32], [13.17, -5.56], [13.76, -5.56], [14.34, 2.63], [13.76, 2.63], [13.17, 7.32], [12.59, 7.32], [12.59, 8.49], [12, 8.49], [12, 9.66], [10.83, 10.25], [10.25, 12], [8.49, 12.59], [7.32, 14.34], [4.39, 14.93], [4.39, 15.51], [2.05, 15.51], [2.05, 16.1], [-14.34, 16.1]];
+  const pieces = Sim.decompose([c]).pieces;
+  const seg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+  const inside = (q, p) => q.every((a, i) => { const b = q[(i + 1) % q.length]; return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= -1e-9; });
+  for (const p of c) {
+    const d = Math.min(...pieces.map((q) => inside(q, p) ? 0 : Math.min(...q.map((a, i) => seg(p, a, q[(i + 1) % q.length])))));
+    assert.ok(d <= 0.8, 'vértice (' + p + ') a ' + d.toFixed(2) + ' px');
+  }
+});

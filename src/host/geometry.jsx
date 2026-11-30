@@ -12,7 +12,9 @@ var GravedadGeometry = (function () {
     var skew = mul(mul([ca, sa, -sa, ca, 0, 0], [1, 0, -Math.tan(sk), 1, 0, 0]), [ca, -sa, sa, ca, 0, 0]);
     return mul(mul(mul([c, sn, -sn, c, p[0], p[1]], skew), [s[0] / 100, 0, 0, s[1] / 100, 0, 0]), [1, 0, 0, 1, -a[0], -a[1]]);
   }
-  function distance(p, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy; return l ? Math.abs(dy * p[0] - dx * p[1] + b[0] * a[1] - b[1] * a[0]) / Math.sqrt(l) : Math.sqrt(Math.pow(p[0] - a[0], 2) + Math.pow(p[1] - a[1], 2)); }
+  // Distancia de un tirador al segmento (no a la recta): un tirador alineado con la cuerda pero mas largo que ella hace
+  // que la curva sobresalga por el extremo; midiendo a la recta se daba por plana y se perdian ~3 px de borde.
+  function distance(p, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0; return Math.sqrt(Math.pow(p[0] - a[0] - t * dx, 2) + Math.pow(p[1] - a[1] - t * dy, 2)); }
   function curve(a, b, c, d, out, depth) {
     if (depth > 10 || Math.max(distance(b, a, d), distance(c, a, d)) <= TOLERANCE) { out.push(d); return; }
     var ab = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], bc = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2], cd = [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2];

@@ -38,7 +38,10 @@
     if (points.length < 3) return points.slice();
     var first = points[0], last = points[points.length - 1], dx = last[0] - first[0], dy = last[1] - first[1], len = Math.sqrt(dx * dx + dy * dy), max = 0, index = 0;
     for (var i = 1; i < points.length - 1; i++) {
-      var d = len > 1e-9 ? Math.abs(dy * points[i][0] - dx * points[i][1] + last[0] * first[1] - last[1] * first[0]) / len : Math.sqrt(dist2(points[i], first));
+      // Distancia al segmento, no a la recta: un punto que sobresale por un extremo (la punta de una «D» o una púa) a
+      // menos de eps de la recta pero lejos del segmento se perdía (hasta 1,3 px de contorno sin piezas).
+      var t = len > 1e-9 ? Math.max(0, Math.min(1, ((points[i][0] - first[0]) * dx + (points[i][1] - first[1]) * dy) / (len * len))) : 0;
+      var d = Math.sqrt(dist2(points[i], [first[0] + t * dx, first[1] + t * dy]));
       if (d > max) { max = d; index = i; }
     }
     if (max <= eps) return [first, last];
@@ -59,10 +62,27 @@
         if (i === 0 && j === n - 1) continue;
         var c = p[j], d = p[(j + 1) % n];
         if (Math.max(c[0], d[0]) < x0 || Math.min(c[0], d[0]) > x1 || Math.max(c[1], d[1]) < y0 || Math.min(c[1], d[1]) > y1) continue;
-        if (hit(a, b, c, d)) return true;
+        if (hit(a, b, c, d)) return [i, j];
       }
     }
     return false;
+  }
+  // Trazado que se cruza (un Bézier con tiradores largos hace un lazo; una figura en 8): se parte en cada cruce y se
+  // queda cada lóbulo, como los rellena After (regla no nula). Antes se usaba el casco convexo y se perdían puntas de
+  // 7 px o se rellenaban huecos. Si hay demasiados cruces, se deja como estaba (casco, con aviso).
+  function uncross(poly) {
+    if (poly.length > 2000) return [poly];
+    var todo = [poly], out = [], guard = 0;
+    while (todo.length) {
+      var p = todo.pop(), hitAt = selfCrossing(p);
+      if (!hitAt) { if (p.length >= 3 && Math.abs(area(p)) > 1e-9) out.push(p); continue; }
+      if (++guard > 64) return [poly];
+      var i = hitAt[0], j = hitAt[1], n = p.length, a = p[i], b = p[(i + 1) % n], c = p[j], d = p[(j + 1) % n];
+      var den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]), t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den;
+      var x = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+      todo.push(p.slice(0, i + 1).concat([x], p.slice(j + 1)), [x].concat(p.slice(i + 1, j + 1)));
+    }
+    return out.length ? out : [poly];
   }
   // Si simplificar crea un cruce (un tramo fino de una letra), se reintenta con menos simplificación antes del casco.
   function clean(poly, eps) {
@@ -75,9 +95,11 @@
     for (i = 0; i < poly.length; i++) {
       var v = [Number(poly[i][0]), Number(poly[i][1])];
       if (!isFinite(v[0]) || !isFinite(v[1])) continue;
-      if (!p.length || dist2(p[p.length - 1], v) > WELD * WELD) p.push(v);
+      // Solo se quitan repetidos exactos: soldar a 0,6 px antes de simplificar se comía las esquinas de los contornos en
+      // escalera (peldaños de 0,59 px: la punta de una «D» quedaba 1,3 px fuera). Los lados cortos se quitan abajo.
+      if (!p.length || dist2(p[p.length - 1], v) > 1e-6) p.push(v);
     }
-    while (p.length > 2 && dist2(p[0], p[p.length - 1]) <= WELD * WELD) p.pop();
+    while (p.length > 2 && dist2(p[0], p[p.length - 1]) <= 1e-6) p.pop();
     if (p.length < 3) return [];
     if (eps > 0 && p.length > 8) {
       // Simplificación cerrada: se parte por el punto más lejano al primero.
@@ -219,7 +241,8 @@
     var out = [];
     contours.forEach(function (c) {
       var loops = splitPinches(c);
-      if (loops.length < 2) { out.push(c); return; }
+      // Un único lazo: el resto eran púas de ida y vuelta (área nula) que el trazado deja en un píxel tocado por la esquina.
+      if (loops.length < 2) { out.push(loops.length ? loops[0] : c); return; }
       var main = loops.reduce(function (b, l) { return Math.abs(area(l)) > Math.abs(area(b)) ? l : b; }), sign = area(main) >= 0;
       loops.forEach(function (l) { if ((area(l) >= 0) === sign && Math.abs(area(l)) > 1e-9) out.push(l); });
     });
@@ -227,6 +250,7 @@
   }
   function decompose(contours, tolerance) {
     contours = unpinch(contours);
+    contours = [].concat.apply([], contours.map(function (c) { return uncross(c.map(function (v) { return [Number(v[0]), Number(v[1])]; })); }));
     var cleaned = [], pieces = [], warnings = [];
     for (var i = 0; i < contours.length; i++) {
       // Tolerancia de simplificación: 0,75 px, pero nunca más del 4 % del tamaño del contorno (una «%» de 8 px perdía sus
@@ -941,5 +965,5 @@
 
   function run(scene) { var s = create(scene); s.step(); return s.result(); }
 
-  return { planckSettings: function () { return planck.Settings; }, create: create, run: run, decompose: decompose, buildPieces: buildPieces, strokeBoxes: strokeBoxes, tidy: tidy, unpinch: unpinch, clean: clean, hull: hull, area: area, PPM: PPM };
+  return { planckSettings: function () { return planck.Settings; }, create: create, run: run, decompose: decompose, buildPieces: buildPieces, strokeBoxes: strokeBoxes, tidy: tidy, unpinch: unpinch, uncross: uncross, clean: clean, hull: hull, area: area, PPM: PPM };
 }));
