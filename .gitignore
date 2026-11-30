@@ -5,3 +5,4 @@ dist/
 .DS_Store
 qa/battery/state/
 qa/battery/state-mega/
+qa/battery/failures-mega/
