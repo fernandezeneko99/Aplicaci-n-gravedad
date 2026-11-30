@@ -118,10 +118,10 @@ function trace(img, options) {
       var list = edges.get(current);
       if (!list || !list.length) break;
       var pt = current.split(','), cx = +pt[0], cy = +pt[1], pick = list.length - 1;
-      // Vértice con dos salidas (dos píxeles que solo se tocan por la esquina): se gira siempre a la derecha, así cada
-      // píxel diagonal cierra su propio contorno. Antes el contorno pasaba dos veces por el mismo punto, el motor lo veía
-      // «cruzado» y usaba la envolvente convexa (se perdían las concavidades).
-      if (list.length > 1 && (inX || inY)) for (var c = 0; c < list.length; c++) { var ox = list[c][0] - cx, oy = list[c][1] - cy; if (inX * oy - inY * ox > 0) { pick = c; break; } }
+      // Vértice con dos salidas (dos píxeles que solo se tocan por la esquina): se gira siempre a la izquierda, así los
+      // píxeles en diagonal siguen unidos (una línea diagonal fina es un solo contorno; separándolos se convertía en
+      // cientos de motas y se perdía). El contorno queda «pellizcado» y el motor lo parte en lazos (sim.unpinch).
+      if (list.length > 1 && (inX || inY)) for (var c = 0; c < list.length; c++) { var ox = list[c][0] - cx, oy = list[c][1] - cy; if (inX * oy - inY * ox < 0) { pick = c; break; } }
       var next = list.splice(pick, 1)[0]; if (!list.length) edges.delete(current);
       poly.push([cx, cy]); inX = next[0] - cx; inY = next[1] - cy;
       current = next[0] + ',' + next[1];

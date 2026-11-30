@@ -243,6 +243,7 @@ families.capasAE = { count: 100000, make(seed) {
       return { fails: [fail('simular capa ' + kind, 'sin errores', e.message, null)] };
     }
     const fails = [];
+    if (process.env.MEGA_DEBUG) { const b0 = out.scene.bodies[0], e0 = extent(pieces(b0.shape)); console.log('cuerpo', b0.type, JSON.stringify(b0.pose), 'extensión', JSON.stringify(e0), 'mundo', JSON.stringify(out.scene.world), 'tamaño', out.scene.width, out.scene.height); require('fs').writeFileSync(path.join(os.tmpdir(), 'gravedad-mega-escena.json'), JSON.stringify(out.scene)); }
     if (process.env.MEGA_DEBUG) console.log('avisos', JSON.stringify(out.warnings), 'forma', JSON.stringify(out.scene.bodies.map((b) => b.shape.kind + ':' + (b.shape.contours ? b.shape.contours.length : ''))));
     if (expectWarn && !out.warnings.some((w) => expectWarn.test(w))) fails.push(fail('aviso esperado', String(expectWarn), JSON.stringify(out.warnings), null));
     const P = layer.property('ADBE Transform Group').property('ADBE Position');

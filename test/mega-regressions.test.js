@@ -31,10 +31,20 @@ test('M2 · alfa: un punto de 2 px en una imagen de 300 × 300 da su propio cont
 
 // M3: dos zonas opacas que solo se tocan por una esquina daban un contorno que pasaba dos veces por el mismo punto: el
 // motor lo veía cruzado, avisaba y usaba la envolvente convexa (se perdían las concavidades).
-test('M3 · alfa: bloques que se tocan por la esquina se trazan por separado, sin aviso de contorno cruzado', () => {
+test('M3 · alfa: bloques que se tocan por la esquina chocan los dos, sin aviso de contorno cruzado', () => {
   const c = Raster.trace({ width: 40, height: 40, alpha: (x, y) => ((x >= 5 && x < 20 && y >= 5 && y < 20) || (x >= 20 && x < 35 && y >= 20 && y < 35) ? 255 : 0) });
-  assert.strictEqual(c.length, 2);
-  assert.deepStrictEqual(Sim.buildPieces({ kind: 'poly', contours: c }).warnings, []);
+  const b = Sim.buildPieces({ kind: 'poly', contours: c });
+  assert.deepStrictEqual(b.warnings, []);
+  const total = b.pieces.reduce((s, q) => s + Math.abs(Sim.area(q)), 0);
+  assert.ok(Math.abs(total - 450) < 5, 'área de las piezas ' + total.toFixed(1) + ' (dos bloques de 15×15)');
+});
+
+// M14: una barra diagonal fina (1–3 px) se partía en cientos de píxeles sueltos (descartados como motas): de una barra
+// de 320 px solo chocaba un trozo de 8 px y el resto atravesaba el suelo.
+test('M14 · alfa: barra diagonal de 2 px y 300 px de largo: un solo cuerpo de su longitud', () => {
+  const c = Raster.trace({ width: 220, height: 220, alpha: (x, y) => (Math.abs(x - y) <= 1 && x > 5 && x < 215 ? 255 : 0) });
+  const b = Sim.buildPieces({ kind: 'poly', contours: c }), e = L.extent(b.pieces.map((q) => ({ poly: q })));
+  assert.ok(e.x1 - e.x0 > 200 && e.y1 - e.y0 > 200, 'la barra mide ' + (e.x1 - e.x0).toFixed(0) + ' × ' + (e.y1 - e.y0).toFixed(0));
 });
 
 // M4: una «%» de 8 px perdía sus círculos (la simplificación de 0,75 px los dejaba en triángulos con 3 px de hueco).
