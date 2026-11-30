@@ -152,13 +152,18 @@ families.emisores = { count: 700, make(seed) {
   return { scene, check(res) {
     const active = Math.max(0, (to === null ? frames : to) - from), raw = active * rate / fps, expect = Math.min(max, Math.floor(raw + 1e-9)), near = Math.abs(raw - Math.round(raw)) < 1e-6;
     const got = res.particles.length;
-    if (got !== expect && !(near && Math.abs(got - expect) <= 1 && got <= max)) return [fail('cantidad de partículas', expect + ' (ritmo ' + rate.toFixed(2) + ' × ' + active + ' fot. / ' + fps + ', máx. ' + max + ')', String(got), frames - 1)];
+    // Desde la sesión 3, dos partículas no nacen una dentro de otra en el mismo fotograma: con más de una por fotograma
+    // puede salir alguna menos (nunca más), y al menos una por fotograma activo.
+    const crowdable = rate / fps >= 1, low = crowdable ? Math.min(expect, active - 1) : expect;
+    if (got > expect + (near ? 1 : 0) || got < low - (near ? 1 : 0) || got > max) return [fail('cantidad de partículas', (crowdable ? low + '–' : '') + expect + ' (ritmo ' + rate.toFixed(2) + ' × ' + active + ' fot. / ' + fps + ', máx. ' + max + ')', String(got), frames - 1)];
     const lf = life > 0 ? Math.max(1, Math.round(life * fps)) : 0, rad = angle * Math.PI / 180;
     for (const p of res.particles) {
       if (p.from < from || (to !== null && p.from >= to)) return [fail('ventana de emisión', 'nace en [' + from + ', ' + to + ')', 'nace en ' + p.from, p.from)];
       if (lf && p.from + lf < frames && p.to !== p.from + lf) return [fail('vida', 'muere en ' + (p.from + lf), String(p.to), p.from)];
       const along = -(p.data[0] - 960) * Math.sin(rad) + (p.data[1] - 540) * Math.cos(rad), ahead = (p.data[0] - 960) * Math.cos(rad) + (p.data[1] - 540) * Math.sin(rad);
-      if (Math.abs(along) > width / 2 + 0.01 || Math.abs(ahead) > 0.01) return [fail('nacimiento sobre la línea del emisor', 'a ±' + (width / 2).toFixed(1) + ' px de la línea', 'desvío ' + along.toFixed(2) + ' / ' + ahead.toFixed(2), p.from)];
+      // Varias en un fotograma: cada una nace en su instante y ya ha avanzado hasta un fotograma de recorrido.
+      const run = crowdable ? speed / fps : 0;
+      if (Math.abs(along) > width / 2 + run + 0.01 || ahead < -0.01 || ahead > run + 0.01) return [fail('nacimiento sobre la línea del emisor', 'a ±' + (width / 2).toFixed(1) + ' px de la línea (y hasta ' + run.toFixed(1) + ' px por delante)', 'desvío ' + along.toFixed(2) + ' / ' + ahead.toFixed(2), p.from)];
       // La dirección solo se mide en partículas que nacen aisladas (si nacen juntas, chocan y se desvían con razón).
       const reach = 2 * speed / fps + 20;
       const alone = res.particles.every((o) => { if (o === p) return true; const i0 = p.from - o.from; if (i0 < 0 || i0 * 3 >= o.data.length) return Math.abs(o.from - p.from) > 1 || Math.hypot(o.data[0] - p.data[0], o.data[1] - p.data[1]) > reach; return Math.hypot(o.data[i0 * 3] - p.data[0], o.data[i0 * 3 + 1] - p.data[1]) > reach; });

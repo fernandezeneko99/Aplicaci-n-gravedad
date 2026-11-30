@@ -71,7 +71,7 @@ punto de entrada) y escalas no uniformes.
 
 La calidad elegida es un mínimo: Gravedad la sube sola (y lo dice en los avisos) cuando la escena lo necesita para no
 dar resultados falsos: densidades muy distintas apiladas, gravedad muy alta, o paredes dinámicas finas con cuerpos
-rápidos. Las relaciones de densidad extremas se limitan (1000:1 con gravedad terrestre, menos con más gravedad) y
+rápidos. Las relaciones de densidad extremas se limitan (150:1 con gravedad terrestre, menos con más gravedad) y
 también se avisa. Si dos capas empiezan exactamente en el mismo sitio (por ejemplo, una capa duplicada sin mover), el
 aviso las nombra con su número de capa.
 

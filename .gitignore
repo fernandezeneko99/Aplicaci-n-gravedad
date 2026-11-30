@@ -4,3 +4,4 @@ dist/
 *.zxp
 .DS_Store
 qa/battery/state/
+qa/battery/state-mega/

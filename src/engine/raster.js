@@ -71,6 +71,22 @@ function simplify(points, eps) {
   return simplify(points.slice(0, index + 1), eps).slice(0, -1).concat(simplify(points.slice(index), eps));
 }
 
+function crossing(p) {
+  var n = p.length; if (n < 4 || n > 4000) return false;
+  var cr = function (o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); };
+  for (var i = 0; i < n; i++) {
+    var a = p[i], b = p[(i + 1) % n];
+    for (var j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      var c = p[j], d = p[(j + 1) % n];
+      if (Math.max(c[0], d[0]) < Math.min(a[0], b[0]) || Math.min(c[0], d[0]) > Math.max(a[0], b[0]) || Math.max(c[1], d[1]) < Math.min(a[1], b[1]) || Math.min(c[1], d[1]) > Math.max(a[1], b[1])) continue;
+      var d1 = cr(c, d, a), d2 = cr(c, d, b), d3 = cr(a, b, c), d4 = cr(a, b, d);
+      if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+    }
+  }
+  return false;
+}
+
 // Traza los bordes entre celdas opacas y transparentes de una rejilla (máx. 512 celdas por lado).
 function trace(img, options) {
   options = options || {};
@@ -82,6 +98,8 @@ function trace(img, options) {
     for (var yy = y0; yy < Math.min(h, y0 + step) && !on; yy += s) for (var xx = x0; xx < Math.min(w, x0 + step) && !on; xx += s) if (img.alpha(xx, yy) >= threshold) on = 1;
     grid[gy * gw + gx] = on; if (on) any = true;
   }
+  // Sin nada por encima del umbral: un trazo finísimo suavizado (alfa parcial). Se reintenta con cualquier píxel visible.
+  if (!any && threshold > 1) return trace(img, Object.assign({}, options, { threshold: 1 }));
   if (!any) throw Error('La imagen no tiene píxeles opacos.');
   var filled = function (x, y) { return x >= 0 && x < gw && y >= 0 && y < gh && grid[y * gw + x] === 1; };
   // Aristas dirigidas (interior a la derecha en pantalla) indexadas por su origen.
@@ -95,23 +113,40 @@ function trace(img, options) {
   }
   var contours = [], eps = options.tolerance === undefined ? 0.75 : options.tolerance;
   while (edges.size) {
-    var start = edges.keys().next().value, current = start, poly = [];
+    var start = edges.keys().next().value, current = start, poly = [], inX = 0, inY = 0;
     for (var n = 0; n <= count + 1; n++) {
       var list = edges.get(current);
       if (!list || !list.length) break;
-      var next = list.pop(); if (!list.length) edges.delete(current);
-      var pt = current.split(','); poly.push([+pt[0], +pt[1]]);
+      var pt = current.split(','), cx = +pt[0], cy = +pt[1], pick = list.length - 1;
+      // Vértice con dos salidas (dos píxeles que solo se tocan por la esquina): se gira siempre a la derecha, así cada
+      // píxel diagonal cierra su propio contorno. Antes el contorno pasaba dos veces por el mismo punto, el motor lo veía
+      // «cruzado» y usaba la envolvente convexa (se perdían las concavidades).
+      if (list.length > 1 && (inX || inY)) for (var c = 0; c < list.length; c++) { var ox = list[c][0] - cx, oy = list[c][1] - cy; if (inX * oy - inY * ox > 0) { pick = c; break; } }
+      var next = list.splice(pick, 1)[0]; if (!list.length) edges.delete(current);
+      poly.push([cx, cy]); inX = next[0] - cx; inY = next[1] - cy;
       current = next[0] + ',' + next[1];
       if (current === start) break;
     }
     if (poly.length < 4) continue;
-    var mid = Math.floor(poly.length / 2);
-    var reduced = simplify(poly.slice(0, mid + 1), eps).slice(0, -1).concat(simplify(poly.slice(mid).concat([poly[0]]), eps).slice(0, -1));
+    var mid = Math.floor(poly.length / 2), reduce = function (e) { return simplify(poly.slice(0, mid + 1), e).slice(0, -1).concat(simplify(poly.slice(mid).concat([poly[0]]), e).slice(0, -1)); };
+    // Simplificar un tramo de un píxel de ancho puede cruzar el contorno: entonces se simplifica menos.
+    var reduced = reduce(eps);
+    if (crossing(reduced)) { reduced = reduce(eps / 3); if (crossing(reduced)) reduced = poly; }
     if (reduced.length >= 3) contours.push(reduced.map(function (p) { return [Math.min(w, p[0] * step), Math.min(h, p[1] * step)]; }));
   }
   // Se descartan motas: menos del 0,05 % de la imagen.
-  var min = Math.max(4, w * h * 0.0005);
-  contours = contours.filter(function (c) { var a = 0; for (var i = 0; i < c.length; i++) { var q = c[(i + 1) % c.length]; a += c[i][0] * q[1] - q[0] * c[i][1]; } return Math.abs(a / 2) >= min; });
+  // Si todo son motas (un punto pequeño en una imagen grande), se queda la mayor: antes se caía a la caja de la capa y el
+  // objeto chocaba con una zona invisible.
+  var min = Math.max(4, w * h * 0.0005), areaOf = function (c) { var a = 0; for (var i = 0; i < c.length; i++) { var q = c[(i + 1) % c.length]; a += c[i][0] * q[1] - q[0] * c[i][1]; } return Math.abs(a / 2); };
+  var kept = contours.filter(function (c) { return areaOf(c) >= min; });
+  if (!kept.length && contours.length) kept = [contours.reduce(function (b, c) { return areaOf(c) > areaOf(b) ? c : b; })];
+  // Unos pocos píxeles opacos que no llegan a formar contorno: su caja (no la de toda la capa, que es invisible).
+  if (!kept.length) {
+    var bx0 = Infinity, by0 = Infinity, bx1 = -1, by1 = -1;
+    for (gy = 0; gy < gh; gy++) for (gx = 0; gx < gw; gx++) if (grid[gy * gw + gx]) { bx0 = Math.min(bx0, gx); by0 = Math.min(by0, gy); bx1 = Math.max(bx1, gx + 1); by1 = Math.max(by1, gy + 1); }
+    kept = [[[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1]].map(function (p) { return [Math.min(w, p[0] * step), Math.min(h, p[1] * step)]; })];
+  }
+  contours = kept;
   contours.sort(function (a, b) { return b.length - a.length; });
   if (contours.length > 64) contours = contours.slice(0, 64);
   if (!contours.length) throw Error('La imagen no tiene zonas opacas suficientes.');

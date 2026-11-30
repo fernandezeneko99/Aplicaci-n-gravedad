@@ -1,0 +1,125 @@
+'use strict';
+/*
+ * Regresiones de la megabatería (sesión 3). Cada prueba reproduce un fallo encontrado por la batería con su caso
+ * reducido o su escena guardada en test/fixtures, y falla con el motor anterior a la corrección.
+ */
+const test = require('node:test');
+const assert = require('node:assert');
+const path = require('path');
+const Sim = require('../src/engine/sim.js');
+const Raster = require('../src/engine/raster.js');
+const L = require('../tools/battery/lib.js');
+
+const fixture = (name) => JSON.parse(JSON.stringify(require(path.join(__dirname, 'fixtures', name))));
+const last = (rec) => { const n = rec.data.length / 3 - 1; return [rec.data[n * 3], rec.data[n * 3 + 1], rec.data[n * 3 + 2]]; };
+const world = (extra) => Object.assign({ fps: 25, frames: 100, width: 1080, height: 1080, world: { gravity: 980, floor: true, sides: true } }, extra);
+
+// M1: tres o más vértices alineados en una pieza colgaban el cálculo de envolvente de planck (5 s y «Invalid array length»).
+test('M1 · letra «X» de DejaVu Serif (vértices alineados): se simula sin colgarse', () => {
+  const shape = fixture('glyph-x-dejavu-serif.json'), t = Date.now();
+  const r = Sim.run(world({ frames: 30, width: 320, height: 180, bodies: [{ id: 'x', type: 'dynamic', pose: { x: 160, y: 40, a: 0 }, shape }] }));
+  assert.ok(r.bodies.x.data.length === 90);
+  assert.ok(Date.now() - t < 2000, 'tardó ' + (Date.now() - t) + ' ms');
+});
+
+// M2: un punto pequeño en una imagen grande se descartaba como mota y la capa chocaba con su caja invisible.
+test('M2 · alfa: un punto de 2 px en una imagen de 300 × 300 da su propio contorno, no la caja de la imagen', () => {
+  const c = Raster.trace({ width: 300, height: 300, alpha: (x, y) => (x >= 150 && x < 152 && y >= 150 && y < 152 ? 255 : 0) });
+  assert.strictEqual(c.length, 1);
+  for (const p of c[0]) assert.ok(p[0] >= 149 && p[0] <= 153 && p[1] >= 149 && p[1] <= 153, 'contorno lejos del punto: ' + p);
+});
+
+// M3: dos zonas opacas que solo se tocan por una esquina daban un contorno que pasaba dos veces por el mismo punto: el
+// motor lo veía cruzado, avisaba y usaba la envolvente convexa (se perdían las concavidades).
+test('M3 · alfa: bloques que se tocan por la esquina se trazan por separado, sin aviso de contorno cruzado', () => {
+  const c = Raster.trace({ width: 40, height: 40, alpha: (x, y) => ((x >= 5 && x < 20 && y >= 5 && y < 20) || (x >= 20 && x < 35 && y >= 20 && y < 35) ? 255 : 0) });
+  assert.strictEqual(c.length, 2);
+  assert.deepStrictEqual(Sim.buildPieces({ kind: 'poly', contours: c }).warnings, []);
+});
+
+// M4: una «%» de 8 px perdía sus círculos (la simplificación de 0,75 px los dejaba en triángulos con 3 px de hueco).
+test('M4 · letra «%» de 8 px: las piezas cubren el contorno (≤ 1 px)', () => {
+  const shape = fixture('glyph-percent-8px.json'), built = Sim.buildPieces(shape);
+  const inside = (q, p) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const a = q[i], b = q[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const dist = (q, p) => { if (inside(q, p)) return 0; let d = Infinity; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0; d = Math.min(d, Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1])); } return d; };
+  let worst = 0;
+  for (const c of shape.contours) { if (Math.abs(Sim.area(c)) < 2) continue; for (const p of c) worst = Math.max(worst, Math.min(...built.pieces.map((q) => dist(q, p)))); }
+  assert.ok(worst <= 1, 'hueco de ' + worst.toFixed(2) + ' px');
+});
+
+// M5: rebote 1 (100 %): con 2 subpasos por fotograma la pelota ganaba ~2 % de altura en cada bote (acumulado).
+test('M5 · pelota con rebote 1 a 60 fps y calidad Rápida: la altura de cada bote no crece (±1 %)', () => {
+  const sc = world({ fps: 60, frames: 600, world: { gravity: 3000, floor: true, sides: true, quality: 60, wallBounce: 1 }, bodies: [{ id: 'b', type: 'dynamic', pose: { x: 540, y: 100, a: 0 }, shape: { kind: 'circle', r: 30 }, material: { restitution: 1, friction: 0 } }] });
+  const r = Sim.run(sc), ys = []; for (let i = 0; i < r.bodies.b.data.length; i += 3) ys.push(r.bodies.b.data[i + 1]);
+  const apex = []; for (let k = 1; k < ys.length - 1; k++) if (ys[k] < ys[k - 1] && ys[k] <= ys[k + 1]) apex.push(ys[k]);
+  assert.ok(apex.length >= 3);
+  for (const a of apex) assert.ok(a >= 100 - 0.01 * 950, 'cima en y = ' + a.toFixed(1) + ' (empezó en 100)');
+});
+
+// M6: polígonos con rebote alto ganaban energía (restitución punto a punto de Box2D 2.x: hasta un 44 % sobre la altura
+// inicial con rebote 1 y un 20 % con 0,97).
+test('M6 · formas con rebote 0,97–1: ninguna acaba más alta que donde empezó (energía real, centro de masas)', () => {
+  let worst = -Infinity;
+  for (let sd = 0; sd < 24; sd++) {
+    const r = L.rng(sd), shape = L.randomShape(r, 60); if (shape.kind === 'circle') continue;
+    const e = r.chance(0.5) ? 1 : 0.97, a = r.range(0, 360), fr = r.range(0, 1);
+    const res = Sim.run(world({ frames: 300, world: { gravity: 980, floor: true, sides: true, quality: 240, wallBounce: e }, bodies: [{ id: 'b', type: 'dynamic', pose: { x: 540, y: 150, a }, shape, material: { restitution: e, friction: fr } }] }));
+    // El punto registrado es el anclaje: puede subir 2·d (d = distancia anclaje–centro) al girar sin ganar energía.
+    let cx = 0, cy = 0, m = 0; for (const p of L.pieces(shape)) { if (p.circle) continue; const ar = Math.abs(Sim.area(p.poly)); cx += p.poly.reduce((s, v) => s + v[0], 0) / p.poly.length * ar; cy += p.poly.reduce((s, v) => s + v[1], 0) / p.poly.length * ar; m += ar; }
+    const slack = 2 * Math.hypot(cx / m, cy / m) + 2;
+    let top = Infinity; for (let i = 3 * 13; i < res.bodies.b.data.length; i += 3) top = Math.min(top, res.bodies.b.data[i + 1]);
+    worst = Math.max(worst, (150 - slack - top) / 930);
+  }
+  assert.ok(worst <= 0.02, 'subió un ' + (worst * 100).toFixed(1) + ' % de la caída por encima del inicio');
+});
+
+test('M6 · una caja que cae plana rebota recta (sin girar ni desplazarse)', () => {
+  const r = Sim.run(world({ frames: 150, width: 1920, height: 1080, world: { gravity: 980, floor: true }, bodies: [{ id: 'a', type: 'dynamic', pose: { x: 960, y: 200, a: 0 }, shape: { kind: 'box', w: 100, h: 100 } }] }));
+  for (let i = 0; i < r.bodies.a.data.length; i += 3) { assert.ok(Math.abs(r.bodies.a.data[i] - 960) < 0.5, 'se desplaza a x = ' + r.bodies.a.data[i]); assert.ok(Math.abs(r.bodies.a.data[i + 2]) < 0.5, 'gira ' + r.bodies.a.data[i + 2] + '°'); }
+});
+
+// M7: con 1 subpaso por fotograma (calidad Rápida a 60 fps) un montón de letras sacaba una partícula 9 px por la pared.
+test('M7 · montón de letras en 64 × 64 a 60 fps y calidad Rápida: ninguna partícula sale', () => {
+  const sc = fixture('mega-particulasLetras-1031.json'), r = Sim.run(JSON.parse(JSON.stringify(sc)));
+  for (const p of r.particles) {
+    const e = sc.emitters.find((x) => x.id === p.emitter), ps = L.pieces(e.shapes[p.template]);
+    for (let k = 0; k < p.data.length / 3; k++) {
+      const ex = L.extent(L.place(ps, p.data[k * 3], p.data[k * 3 + 1], p.data[k * 3 + 2], p.scale));
+      assert.ok(Math.max(-ex.x0, -ex.y0, ex.x1 - 64, ex.y1 - 64) <= 4, p.emitter + '#' + p.index + ' sale en el fotograma ' + (p.from + k));
+    }
+  }
+});
+
+// M8: un cuerpo mucho más denso que cae sobre otro lo dejaba metido para siempre (7 px desde 400:1, 16 px desde ~190:1).
+for (const [name, a, b, limit] of [['aro 145× sobre una letra', 'c2', 'pesado', 3.5], ['aro grueso sobre un trazo en U', 'c1', 'pesado', 3.5]]) {
+  test('M8 · ' + name + ': no queda metido (relación limitada a 150:1)', () => {
+    const sc = fixture(name.startsWith('aro 145') ? 'mega-colchon-5006.json' : 'mega-colchon-5020.json'), r = Sim.run(JSON.parse(JSON.stringify(sc)));
+    const A = sc.bodies.find((x) => x.id === a), B = sc.bodies.find((x) => x.id === b), k = sc.frames - 1;
+    const pen = L.bodyPenetration(L.place(L.pieces(A.shape), ...L.frameOf(r.bodies[a], k)), L.place(L.pieces(B.shape), ...L.frameOf(r.bodies[b], k)));
+    assert.ok(pen <= limit, 'penetración final ' + pen.toFixed(2) + ' px');
+  });
+}
+
+// M9: partículas que nacen a la vez en el mismo punto (mucho ritmo, pocos fps) se metían unas dentro de otras: 200 s.
+test('M9 · 90 letras a 12 fps desde un emisor puntual: en segundos y sin nacer solapadas', () => {
+  const sc = fixture('mega-particulasLetras-6021.json'), t = Date.now(), r = Sim.run(JSON.parse(JSON.stringify(sc)));
+  assert.ok(Date.now() - t < 15000, 'tardó ' + (Date.now() - t) + ' ms (antes 200 s)');
+  const byFrame = {};
+  for (const p of r.particles) (byFrame[p.emitter + '@' + p.from] = byFrame[p.emitter + '@' + p.from] || []).push(p);
+  for (const key of Object.keys(byFrame)) {
+    const list = byFrame[key], e = sc.emitters.find((x) => x.id === list[0].emitter);
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const A = L.place(L.pieces(e.shapes[list[i].template]), list[i].data[0], list[i].data[1], list[i].data[2], list[i].scale), B = L.place(L.pieces(e.shapes[list[j].template]), list[j].data[0], list[j].data[1], list[j].data[2], list[j].scale);
+      assert.ok(L.bodyPenetration(A, B) <= 1.5, 'nacen solapadas en ' + key);
+    }
+  }
+});
+
+// M10: emisores que piden más partículas de las que caben: aviso antes de calcular.
+test('M10 · emisor que llena 3 veces la composición: aviso «no caben»; uno normal, sin aviso', () => {
+  const em = (max) => ({ id: 'e', max, seed: 3, shape: { kind: 'circle', r: 10 }, track: [[160, 60, 90, 200, 100, 30, 100]] });
+  const over = Sim.run({ fps: 25, frames: 3, width: 320, height: 180, world: { gravity: 980, floor: true, sides: true }, emitters: [em(600)] });
+  assert.ok(over.warnings.some((w) => w.code === 'particulas-no-caben'));
+  const ok = Sim.run({ fps: 25, frames: 3, width: 320, height: 180, world: { gravity: 980, floor: true, sides: true }, emitters: [em(40)] });
+  assert.ok(!ok.warnings.some((w) => w.code === 'particulas-no-caben'));
+});

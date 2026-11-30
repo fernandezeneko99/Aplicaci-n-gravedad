@@ -1,0 +1,50 @@
+{
+ "dejavu-sans": {
+  "css": "700 76px \"DejaVu Sans\"",
+  "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÉÍÓÚÑñçü¿?¡!@#$%&*()[]{}+=<>/\\|~^.,:;'\"-_ß€£¥§¶©®",
+  "cell": 96,
+  "cols": 16
+ },
+ "dejavu-serif": {
+  "css": "400 76px \"DejaVu Serif\"",
+  "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÉÍÓÚÑñçü¿?¡!@#$%&*()[]{}+=<>/\\|~^.,:;'\"-_ß€£¥§¶©®",
+  "cell": 96,
+  "cols": 16
+ },
+ "free-serif-italic": {
+  "css": "italic 400 80px \"FreeSerif\"",
+  "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÉÍÓÚÑñçü¿?¡!@#$%&*()[]{}+=<>/\\|~^.,:;'\"-_ß€£¥§¶©®",
+  "cell": 96,
+  "cols": 16
+ },
+ "inter-black": {
+  "css": "900 76px \"Inter\"",
+  "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÉÍÓÚÑñçü¿?¡!@#$%&*()[]{}+=<>/\\|~^.,:;'\"-_ß€£¥§¶©®",
+  "cell": 96,
+  "cols": 16
+ },
+ "inter-thin": {
+  "css": "100 80px \"Inter\"",
+  "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÉÍÓÚÑñçü¿?¡!@#$%&*()[]{}+=<>/\\|~^.,:;'\"-_ß€£¥§¶©®",
+  "cell": 96,
+  "cols": 16
+ },
+ "jetbrains-mono": {
+  "css": "400 76px \"JetBrains Mono\"",
+  "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÉÍÓÚÑñçü¿?¡!@#$%&*()[]{}+=<>/\\|~^.,:;'\"-_ß€£¥§¶©®",
+  "cell": 96,
+  "cols": 16
+ },
+ "courier": {
+  "css": "400 80px \"Courier 10 Pitch\"",
+  "chars": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÁÉÍÓÚÑñçü¿?¡!@#$%&*()[]{}+=<>/\\|~^.,:;'\"-_ß€£¥§¶©®",
+  "cell": 96,
+  "cols": 16
+ },
+ "ipa-gothic": {
+  "css": "400 72px \"IPAGothic\"",
+  "chars": "あいうえおかきくけこアイウエオ日本語漢字森林雨雲龍愛水火木金土月",
+  "cell": 96,
+  "cols": 16
+ }
+}

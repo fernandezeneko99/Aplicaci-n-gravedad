@@ -23,6 +23,10 @@
   // gravedad mínima se detenían solas. Umbrales imperceptibles: 0,1 px/s y 0,4°/s.
   planck.Settings.linearSleepTolerance = 0.1 / PPM;
   planck.Settings.angularSleepTolerance = 0.4 * Math.PI / 180;
+  // Margen de las cajas del árbol de colisiones: 0,1 m (5 px) por defecto. Con piezas pequeñas (letras de 20 px en 12
+  // piezas, partículas) casi todas las vecinas se solapaban y se mantenían miles de contactos vacíos. Con 1 px: montones
+  // de 100 letras ×2,2 más rápidos y el mismo resultado en la batería (el movimiento rápido ya lo cubre aabbMultiplier).
+  planck.Settings.aabbExtension = 1 / PPM;
   var SKIN = 0.01 * PPM;   // polygonRadius de Box2D (0,01 m) en píxeles
 
   // ---------- Geometría ----------
@@ -42,7 +46,31 @@
   }
 
   // Contorno cerrado limpio: sin puntos repetidos ni colineales, en sentido positivo.
+  function selfCrossing(p) {
+    var n = p.length;
+    if (n < 4 || n > 2000) return false;
+    var hit = function (a, b, c, d) {
+      var d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
+      return ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9));
+    };
+    for (var i = 0; i < n; i++) {
+      var a = p[i], b = p[(i + 1) % n], x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+      for (var j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;
+        var c = p[j], d = p[(j + 1) % n];
+        if (Math.max(c[0], d[0]) < x0 || Math.min(c[0], d[0]) > x1 || Math.max(c[1], d[1]) < y0 || Math.min(c[1], d[1]) > y1) continue;
+        if (hit(a, b, c, d)) return true;
+      }
+    }
+    return false;
+  }
+  // Si simplificar crea un cruce (un tramo fino de una letra), se reintenta con menos simplificación antes del casco.
   function clean(poly, eps) {
+    var out = cleanOnce(poly, eps);
+    if (out.crossed && eps > 0) { var finer = cleanOnce(poly, eps / 3); if (!finer.crossed) return finer; finer = cleanOnce(poly, 0); if (!finer.crossed) return finer; }
+    return out;
+  }
+  function cleanOnce(poly, eps) {
     var p = [], i;
     for (i = 0; i < poly.length; i++) {
       var v = [Number(poly[i][0]), Number(poly[i][1])];
@@ -67,8 +95,9 @@
       }
     }
     if (p.length < 3) return [];
-    // Un trazado que se cruza puede tener área neta casi nula: se usa su casco convexo.
-    if (Math.abs(area(p)) < MIN_AREA) { var h = hull(p); if (h.length < 3 || Math.abs(area(h)) < MIN_AREA) return []; h.crossed = true; return h; }
+    // Un trazado que se cruza (área neta casi nula, o dos lados no vecinos que se cortan: un Bézier con tiradores largos
+    // hace bucles) se triangulaba mal y perdía lóbulos en silencio: se usa su casco convexo, con aviso.
+    if (Math.abs(area(p)) < MIN_AREA || selfCrossing(p)) { var h = hull(p); if (h.length < 3 || Math.abs(area(h)) < MIN_AREA) return []; h.crossed = true; return h; }
     if (area(p) < 0) p.reverse();
     return p;
   }
@@ -108,12 +137,16 @@
         if (inside) continue;
         tris.push([ia, ib, ic]); idx.splice(i, 1); found = true; break;
       }
-      if (!found) return null;
+      if (!found) {
+        // Sin oreja: suele quedar un vértice alineado con sus vecinos (contornos trazados de píxeles). Se quita y se sigue;
+        // antes el contorno válido acababa en el casco convexo con un falso aviso de «trazado cruzado» (una «u» rellena).
+        var worst = -1, flat = Infinity;
+        for (i = 0; i < idx.length; i++) { var f = Math.abs(cross(p[idx[(i + idx.length - 1) % idx.length]], p[idx[i]], p[idx[(i + 1) % idx.length]])); if (f < flat) { flat = f; worst = i; } }
+        if (worst < 0 || flat > 1e-6 * Math.max(1, Math.abs(area(idx.map(function (q) { return p[q]; }))))) return null;
+        idx.splice(worst, 1);
+      }
     }
-    if (idx.length === 3) {
-      if (cross(p[idx[0]], p[idx[1]], p[idx[2]]) <= 0) return null;
-      tris.push(idx.slice());
-    }
+    if (idx.length === 3 && cross(p[idx[0]], p[idx[1]], p[idx[2]]) > 0) tris.push(idx.slice());
     return tris;
   }
 
@@ -171,9 +204,38 @@
   }
 
   // Contornos (posiblemente cóncavos, con agujeros) → piezas convexas. Los agujeros se rellenan.
+  // Contorno «pellizcado» (pasa dos veces por el mismo vértice: una muesca de un píxel unida en diagonal, dos zonas que se
+  // tocan por una esquina): se parte en lazos simples. Los lazos con la orientación contraria son muescas o agujeros, que
+  // se rellenan igualmente; sin partir, la triangulación fallaba y la letra acababa en su casco convexo.
+  function splitPinches(poly) {
+    var key = function (v) { return Math.round(v[0] * 1000) + ',' + Math.round(v[1] * 1000); };
+    for (var i = 0; i < poly.length; i++) for (var j = i + 1; j < poly.length; j++) if (key(poly[i]) === key(poly[j])) {
+      var inner = poly.slice(i, j), outer = poly.slice(0, i).concat(poly.slice(j));
+      return splitPinches(outer).concat(splitPinches(inner));
+    }
+    return poly.length >= 3 ? [poly] : [];
+  }
+  function unpinch(contours) {
+    var out = [];
+    contours.forEach(function (c) {
+      var loops = splitPinches(c);
+      if (loops.length < 2) { out.push(c); return; }
+      var main = loops.reduce(function (b, l) { return Math.abs(area(l)) > Math.abs(area(b)) ? l : b; }), sign = area(main) >= 0;
+      loops.forEach(function (l) { if ((area(l) >= 0) === sign && Math.abs(area(l)) > 1e-9) out.push(l); });
+    });
+    return out;
+  }
   function decompose(contours, tolerance) {
+    contours = unpinch(contours);
     var cleaned = [], pieces = [], warnings = [];
-    for (var i = 0; i < contours.length; i++) { var c = clean(contours[i], tolerance === undefined ? 0.75 : tolerance); if (c.crossed) warnings.push('contorno-cruzado'); if (c.length) cleaned.push(c); }
+    for (var i = 0; i < contours.length; i++) {
+      // Tolerancia de simplificación: 0,75 px, pero nunca más del 4 % del tamaño del contorno (una «%» de 8 px perdía sus
+      // círculos, que quedaban en triángulos con 3 px de hueco).
+      var src = contours[i], x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (var v = 0; v < src.length; v++) { x0 = Math.min(x0, src[v][0]); x1 = Math.max(x1, src[v][0]); y0 = Math.min(y0, src[v][1]); y1 = Math.max(y1, src[v][1]); }
+      var tol = Math.min(tolerance === undefined ? 0.75 : tolerance, 0.04 * Math.max(x1 - x0, y1 - y0));
+      var c = clean(src, tol); if (c.crossed) warnings.push('contorno-cruzado'); if (c.length) cleaned.push(c);
+    }
     cleaned.sort(function (a, b) { return Math.abs(area(b)) - Math.abs(area(a)); });
     var outers = [];
     for (i = 0; i < cleaned.length; i++) {
@@ -196,6 +258,30 @@
     return { pieces: pieces, warnings: warnings };
   }
 
+  // Curvas muy densas (círculos pequeños con 24+ puntos): se quitan puntos mientras ningún punto original se aleje más de
+  // eps del trazado nuevo. Menos piezas = menos contactos; el contorno visible cambia ≤ eps.
+  var STROKE_EPS = 0.3;
+  function segDist(p, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+    var x = a[0] + dx * t - p[0], y = a[1] + dy * t - p[1]; return Math.sqrt(x * x + y * y);
+  }
+  function coarsen(pts, closed, eps) {
+    if (pts.length < (closed ? 8 : 4)) return pts;
+    var src = closed ? pts.concat([pts[0]]) : pts, out = [src[0]], i = 0;
+    while (i < src.length - 1) {
+      var j = i + 1;
+      while (j + 1 < src.length) {
+        var ok = true;
+        for (var k = i + 1; k <= j && ok; k++) if (segDist(src[k], src[i], src[j + 1]) > eps) ok = false;
+        if (!ok) break;
+        j++;
+      }
+      out.push(src[j]); i = j;
+    }
+    if (closed) out.pop();
+    return out.length >= (closed ? 3 : 2) ? out : pts;
+  }
+
   // Trazo: cada segmento se convierte en una caja del grosor del trazo. En las uniones se alarga medio grosor para
   // cubrir la esquina (como la unión en inglete de After); en los extremos de un trazado abierto no (remate plano).
   function strokeBoxes(paths, thickness) {
@@ -206,7 +292,13 @@
       var clean = [];
       for (var c = 0; c < pts.length; c++) if (!clean.length || dist2(clean[clean.length - 1], pts[c]) > 0.25) clean.push(pts[c]);
       if (closed && clean.length > 2 && dist2(clean[0], clean[clean.length - 1]) <= 0.25) clean.pop();
+      clean = coarsen(clean, closed, Math.min(STROKE_EPS, h / 2));
       var n = clean.length, count = closed ? n : n - 1;
+      // Banda en inglete: cada tramo es un cuadrilátero que comparte el lado exacto con el siguiente. Con cajas solapadas
+      // en las uniones, un cuerpo pequeño apretado por otro muy pesado quedaba encajado en el solape (7 px dentro de un
+      // aro grueso, para siempre). Si una esquina es muy aguda o el trazo es más grueso que la curva, se usan cajas.
+      var band = miterBand(clean, closed, h);
+      if (band) { for (var bq = 0; bq < band.length; bq++) out.push(band[bq]); continue; }
       for (var s = 0; s < count; s++) {
         var a = clean[s], b = clean[(s + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy);
         if (len < 0.5) continue;
@@ -215,6 +307,76 @@
         var q = [[a[0] - ux * ea + nx, a[1] - uy * ea + ny], [a[0] - ux * ea - nx, a[1] - uy * ea - ny], [b[0] + ux * eb - nx, b[1] + uy * eb - ny], [b[0] + ux * eb + nx, b[1] + uy * eb + ny]];
         out.push(area(q) < 0 ? q.reverse() : q);
       }
+    }
+    return out;
+  }
+
+  // Trazo cerrado y convexo sin relleno (un aro): datos para sellarlo si su hueco es demasiado pequeño para que entre nada.
+  // Un aro de N segmentos son N piezas, y dos aros que se tocan crean hasta N² contactos (P1: emisores de aros de 3 px).
+  function ringInfo(shape) {
+    if (!shape.paths || shape.paths.length !== 1 || !shape.paths[0].closed) return null;
+    var pts = shape.paths[0].points, t = Math.max(1, shape.paths[0].thickness || shape.thickness);
+    if (!pts || pts.length < 3) return null;
+    var hp = hull(pts), a = Math.abs(area(pts));
+    if (hp.length < 3 || a < Math.abs(area(hp)) * 0.98) return null; // cóncavo: se deja hueco
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (var i = 0; i < pts.length; i++) { x0 = Math.min(x0, pts[i][0]); x1 = Math.max(x1, pts[i][0]); y0 = Math.min(y0, pts[i][1]); y1 = Math.max(y1, pts[i][1]); }
+    return { path: hp, thickness: t, opening: Math.min(x1 - x0, y1 - y0) - t, outer: Math.min(x1 - x0, y1 - y0) + t };
+  }
+
+  // Tamaño mínimo con el que un cuerpo podría meterse por un hueco: un aro rígido no entra por un hueco menor que él.
+  // Para el resto, la anchura mínima de su envolvente convexa (calibre): por un hueco más estrecho no pasa entero.
+  function fitSize(built) {
+    if (built.ring) return built.ring.outer;
+    var pts = [], i, k;
+    if (built.circle) { var c = built.circle; for (k = 0; k < 16; k++) pts.push([c.x + c.r * Math.cos(k * Math.PI / 8), c.y + c.r * Math.sin(k * Math.PI / 8)]); }
+    for (i = 0; i < built.pieces.length; i++) for (k = 0; k < built.pieces[i].length; k++) pts.push(built.pieces[i][k]);
+    var h = pts.length >= 3 ? hull(pts) : [], best = Infinity;
+    if (h.length < 3) return thickness(built);
+    for (i = 0; i < h.length; i++) {
+      var a = h[i], b = h[(i + 1) % h.length], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy), far = 0;
+      if (len < 1e-9) continue;
+      for (k = 0; k < h.length; k++) far = Math.max(far, Math.abs((h[k][0] - a[0]) * dy - (h[k][1] - a[1]) * dx) / len);
+      best = Math.min(best, far);
+    }
+    return isFinite(best) ? best : thickness(built);
+  }
+
+  // Sella el aro: el contorno exterior relleno, con la densidad rebajada para conservar la masa del aro.
+  function sealRing(built) {
+    // El aro es convexo: su contorno exterior es la envolvente de las piezas del trazo (con las esquinas en inglete).
+    var all = []; built.pieces.forEach(function (q) { all = all.concat(q); });
+    var filled = decompose([hull(all)], 0);
+    if (!filled.pieces.length) return built;
+    var ringArea = 0, fullArea = 0;
+    built.pieces.forEach(function (q) { ringArea += Math.abs(area(q)); });
+    filled.pieces.forEach(function (q) { fullArea += Math.abs(area(q)); });
+    return { pieces: filled.pieces, warnings: built.warnings, sealed: true, densityScale: Math.min(1, ringArea / Math.max(1e-9, fullArea)) };
+  }
+
+  function miterBand(pts, closed, h) {
+    var n = pts.length, count = closed ? n : n - 1, L = [], R = [], i;
+    if (n < 2) return null;
+    var seg = function (k) { var a = pts[k % n], b = pts[(k + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.sqrt(dx * dx + dy * dy); return l < 1e-9 ? null : [dx / l, dy / l]; };
+    for (i = 0; i < n; i++) {
+      var prev = closed || i > 0 ? seg((i + n - 1) % n) : null, next = closed || i < n - 1 ? seg(i) : null, nx, ny;
+      if (prev && next) {
+        var mx = -prev[1] - next[1], my = prev[0] + next[0], ml = Math.sqrt(mx * mx + my * my);
+        if (ml < 1e-6) return null; // vuelta atrás
+        mx /= ml; my /= ml;
+        var cos = mx * -next[1] + my * next[0];
+        if (cos < 0.25) return null; // esquina con inglete de más de 4 medios grosores (límite de After)
+        nx = mx * h / cos; ny = my * h / cos;
+      } else { var d = prev || next; if (!d) return null; nx = -d[1] * h; ny = d[0] * h; }
+      L.push([pts[i][0] + nx, pts[i][1] + ny]); R.push([pts[i][0] - nx, pts[i][1] - ny]);
+    }
+    var out = [];
+    for (i = 0; i < count; i++) {
+      var j = (i + 1) % n, q = [L[i], L[j], R[j], R[i]];
+      if (area(q) < 0) q = [R[i], R[j], L[j], L[i]];
+      // Convexo y sin cruzarse (si la curva es más cerrada que el grosor, los lados interiores se cruzan).
+      for (var c = 0; c < 4; c++) { var a = q[c], b = q[(c + 1) % 4], e = q[(c + 2) % 4]; if ((b[0] - a[0]) * (e[1] - b[1]) - (b[1] - a[1]) * (e[0] - b[0]) <= 0) return null; }
+      out.push(q);
     }
     return out;
   }
@@ -228,7 +390,7 @@
       var x = shape.x || 0, y = shape.y || 0, w = Math.max(1, shape.w) / 2, hh = Math.max(1, shape.h) / 2;
       return { pieces: [[[x - w, y - hh], [x + w, y - hh], [x + w, y + hh], [x - w, y + hh]]], warnings: [] };
     }
-    if (shape.kind === 'stroke') return { pieces: strokeBoxes(shape.paths, shape.thickness), warnings: [] };
+    if (shape.kind === 'stroke') return { pieces: strokeBoxes(shape.paths, shape.thickness), warnings: [], ring: ringInfo(shape) };
     var res = decompose(shape.contours || [], shape.tolerance);
     // Relleno con trazo (o máscara expandida): se añaden las cajas del trazo, que sobresalen medio grosor.
     if (shape.strokes && shape.strokes.paths && shape.strokes.paths.length) res.pieces = res.pieces.concat(strokeBoxes(shape.strokes.paths, shape.strokes.thickness));
@@ -289,11 +451,55 @@
   function attach(body, built, material) {
     var def = { density: Math.max(0.0001, material.density === undefined ? 1 : material.density), friction: Math.max(0, material.friction === undefined ? 0.4 : material.friction), restitution: Math.min(1, Math.max(0, material.restitution === undefined ? 0.2 : material.restitution)) };
     var n = 0;
+    if (built.densityScale) def.density *= built.densityScale;
     if (built.circle) { body.createFixture(new planck.Circle(Vec2(built.circle.x / PPM, built.circle.y / PPM), built.circle.r / PPM), def); n++; }
-    for (var i = 0; i < built.pieces.length; i++) {
-      var q = built.pieces[i];
+    // Aro de un grupo (ver create): el trazo choca con todo menos con los aros del grupo; entre ellos, el contorno lleno sin masa.
+    if (built.shell) {
+      def.filterCategoryBits = RING_HOLLOW; def.filterMaskBits = 0xFFFF & ~(RING_HOLLOW | RING_SOLID);
+      addPieces(body, built.shell, { density: 0, friction: def.friction, restitution: def.restitution, filterCategoryBits: RING_SOLID, filterMaskBits: RING_SOLID });
+    }
+    n += addPieces(body, built.pieces, def);
+    ownRestitution(body);
+    return n;
+  }
+  // El rebote se aplica aparte (ver create): Box2D resuelve el contacto sin rebote y guardamos la restitución del material.
+  function ownRestitution(body) {
+    for (var f = body.getFixtureList(); f; f = f.getNext()) if (f.gravedadE === undefined) { f.gravedadE = f.getRestitution(); f.setRestitution(0); }
+  }
+  var RING_SOLID = 2, RING_HOLLOW = 4;
+  // Vértices alineados o casi repetidos: el cálculo de envolvente de planck entra en un bucle sin fin con tres o más
+  // puntos alineados (letras con trazos rectos partidos en varios vértices: «X» de DejaVu Serif colgaba 5 s y rompía con
+  // «Invalid array length»). Se quitan antes de crear la pieza; la forma no cambia (están sobre el mismo lado).
+  function tidy(q) {
+    var out = q.slice(), changed = true;
+    while (changed && out.length >= 3) {
+      changed = false;
+      for (var i = 0; i < out.length && out.length >= 3; i++) {
+        var a = out[(i + out.length - 1) % out.length], b = out[i], c = out[(i + 1) % out.length];
+        var abx = b[0] - a[0], aby = b[1] - a[1], bcx = c[0] - b[0], bcy = c[1] - b[1];
+        var cross = abx * bcy - aby * bcx, lab = Math.sqrt(abx * abx + aby * aby), lbc = Math.sqrt(bcx * bcx + bcy * bcy);
+        // Casi repetido (planck funde puntos a menos de 0,25 px) o sobre la recta de sus vecinos (desvío < 0,01 px).
+        if (lbc < 0.3 || Math.abs(cross) <= 0.01 * (lab + lbc)) { out.splice(i, 1); changed = true; i--; }
+      }
+    }
+    return out;
+  }
+  function addPieces(body, pieces, def) {
+    var n = 0;
+    for (var i = 0; i < pieces.length; i++) {
+      var q = pieces[i];
       if (area(q) < 0) q = q.slice().reverse();
-      q = inset(q, SKIN);
+      q = tidy(inset(q, SKIN));
+      // Astilla que se queda en una aguja (dos vértices: un trazo finísimo de una letra pequeña). Antes se descartaba y esa
+      // parte atravesaba el suelo (el brazo de una «¥» de Inter Thin de 12 px, 5 px dentro); ahora es una caja fina.
+      if (q.length === 2) {
+        var ndx = q[1][0] - q[0][0], ndy = q[1][1] - q[0][1], nl = Math.sqrt(ndx * ndx + ndy * ndy);
+        if (nl < 1) continue;
+        var ox = -ndy / nl * 0.3, oy = ndx / nl * 0.3;
+        q = [[q[0][0] + ox, q[0][1] + oy], [q[0][0] - ox, q[0][1] - oy], [q[1][0] - ox, q[1][1] - oy], [q[1][0] + ox, q[1][1] + oy]];
+        if (area(q) < 0) q.reverse();
+      }
+      if (q.length < 3) continue;
       var verts = [];
       for (var k = 0; k < q.length; k++) verts.push(Vec2(q[k][0] / PPM, q[k][1] / PPM));
       var h = hull(q);
@@ -304,12 +510,14 @@
   }
 
   // Densidades de los cuerpos que se mueven (dinámicos y partículas): calidad mínima y límite de relación.
-  var MAX_RATIO = 1000, STEPS = [120, 240, 480, 960];
+  // 150:1 medido con impactos: un aro 145× más denso que cae a 950 px/s sobre una letra la dejaba 7 px dentro para siempre
+  // desde 400:1, y un aro grueso sobre un trazo en U, 16 px desde ~190:1 (en pilas quietas aguantaba 1000:1).
+  var MAX_RATIO = 150, STEPS = [120, 240, 480, 960];
   function massPlan(scene) {
     var ds = [];
     (scene.bodies || []).forEach(function (b) { if (b.type === 'dynamic') ds.push(density(b.material)); });
     (scene.emitters || []).forEach(function (e) { if (!e.max) return; (e.materials || [e.material]).forEach(function (m) { ds.push(density(m)); }); });
-    // Límite de relación: 1000:1 con la gravedad terrestre y proporcionalmente menos con más gravedad (medido en pilas).
+    // Límite de relación: 150:1 con la gravedad terrestre y proporcionalmente menos con más gravedad.
     var g = Math.abs((scene.world && scene.world.gravity !== undefined) ? scene.world.gravity : 980), limit = Math.max(50, MAX_RATIO * Math.min(1, 980 / Math.max(1, g)));
     var max = ds.length ? Math.max.apply(null, ds) : 1, min = ds.length ? Math.min.apply(null, ds) : 1, raw = max / min, floor = max / limit, ratio = Math.min(raw, limit);
     var base = ratio <= 10 ? 0 : ratio <= 40 ? 120 : ratio <= 200 ? 240 : 960;
@@ -330,6 +538,12 @@
     (scene.emitters || []).forEach(function (e) { if (!e.max || !e.track) return; e.track.forEach(function (f) { speed = Math.max(speed, Math.abs(f[4] || 0) * (1 + (e.speedVariation || 0))); }); });
     if (!isFinite(thin) || speed <= 0) return { hz: 0 };
     return { hz: Math.min(960, Math.ceil(2 * speed / thin)), thickness: thin, speed: speed };
+  }
+  function maxRestitution(scene) {
+    var e = 0;
+    (scene.bodies || []).forEach(function (b) { if (b.material && b.material.restitution > e) e = b.material.restitution; });
+    (scene.emitters || []).forEach(function (em) { (em.materials || [em.material]).forEach(function (m) { if (m && m.restitution > e) e = m.restitution; }); });
+    return Math.min(1, e);
   }
   function density(m) { return Math.max(0.0001, m && m.density !== undefined ? m.density : 1); }
   // Velocidad máxima con causa física (px/s): impulsos iniciales, emisores, el doble de la capa animada más rápida (rebotar
@@ -375,12 +589,31 @@
     var fps = scene.fps, frames = Math.max(1, Math.round(scene.frames)), dtFrame = 1 / fps;
     var w = scene.world || {}, warnings = [], hz = Math.max(60, Math.min(960, w.quality || 240));
     // Relación de masas: Box2D apila mal cuerpos de densidades muy distintas. Se sube la calidad lo justo (medido:
-    // ≤1 px de penetración) y, por encima de 1000:1, que Box2D no resuelve, se limita la relación.
+    // ≤1 px de penetración) y, por encima de 150:1, que Box2D no resuelve en un choque, se limita la relación.
     var pending = (scene.bodies || []).map(function (b) {
       var built = buildPieces(b.shape);
       if (built.warnings.length) warnings.push({ id: b.id, code: built.warnings[0] });
       return { def: b, built: built, body: null, record: null };
     });
+    // Aros pequeños: si ningún cuerpo que se mueve cabe por su hueco, se sellan (mismo resultado, muchos menos contactos).
+    var emitterBuilt = (scene.emitters || []).map(function (e) { return (e.shapes || [e.shape]).map(buildPieces); });
+    var smallest = Infinity;
+    pending.forEach(function (p) { if (p.def.type !== 'static') smallest = Math.min(smallest, fitSize(p.built)); });
+    emitterBuilt.forEach(function (list) { list.forEach(function (b) { smallest = Math.min(smallest, fitSize(b)); }); });
+    function seal(b) { return b.ring && b.ring.opening < smallest ? sealRing(b) : b; }
+    pending.forEach(function (p) { p.built = seal(p.built); });
+    emitterBuilt = emitterBuilt.map(function (list) { return list.map(seal); });
+    // Los aros que quedan huecos (algo pequeño cabe dentro) forman un grupo si ninguno cabe por el hueco de otro del grupo:
+    // entre ellos chocan por el contorno lleno y con lo demás por el trazo. Mismo resultado, sin los N² contactos.
+    var rings = [];
+    pending.forEach(function (p) { if (p.built.ring && !p.built.sealed) rings.push(p.built); });
+    emitterBuilt.forEach(function (list) { list.forEach(function (b) { if (b.ring && !b.sealed) rings.push(b); }); });
+    for (var changed = true; changed && rings.length;) {
+      var minOuter = Math.min.apply(null, rings.map(function (b) { return b.ring.outer; }));
+      var keep = rings.filter(function (b) { return b.ring.opening < minOuter; });
+      changed = keep.length !== rings.length; rings = keep;
+    }
+    rings.forEach(function (b) { var solid = sealRing(b); if (solid.sealed) b.shell = solid.pieces; });
     var masses = massPlan(scene), fixedQuality = !!w.fixedQuality; // fixedQuality: solo para mediciones
     if (!fixedQuality && masses.hz > hz) { warnings.push({ id: null, code: 'calidad-subida', hz: masses.hz, from: hz, ratio: masses.ratio }); hz = masses.hz; }
     // Paredes dinámicas finas (anillos, tablas, vasos que se mueven) frente a cuerpos o partículas rápidos: el solucionador
@@ -388,7 +621,31 @@
     var walls = thinWallHz(scene, pending);
     if (!fixedQuality && walls.hz > hz) { warnings.push({ id: null, code: 'calidad-paredes', hz: walls.hz, from: hz, thickness: walls.thickness, speed: walls.speed }); hz = walls.hz; }
     if (masses.clamped) warnings.push({ id: null, code: 'masa-limitada', ratio: masses.raw, limit: masses.limit });
-    var sub = Math.max(1, Math.ceil(hz / fps)), dt = dtFrame / sub, vmax = speedLimit(scene, pending, fps) / PPM, governed = {};
+    // Emisores que llenan más de lo que cabe: con suelo y lados, las partículas se apilan unas dentro de otras, el
+    // resultado no sirve y cada paso cuesta muchísimo (miles de contactos). Se avisa antes de calcular.
+    if (w.floor && w.sides && (scene.emitters || []).length) {
+      var fill = 0, worst = null, worstArea = 0;
+      (scene.emitters || []).forEach(function (e, i) {
+        if (!e.max) return;
+        var list = emitterBuilt[i], mean = 0;
+        list.forEach(function (b) { var pts = []; if (b.circle) pts.push([b.circle.x - b.circle.r, b.circle.y - b.circle.r], [b.circle.x + b.circle.r, b.circle.y - b.circle.r], [b.circle.x + b.circle.r, b.circle.y + b.circle.r], [b.circle.x - b.circle.r, b.circle.y + b.circle.r]); b.pieces.forEach(function (q) { pts = pts.concat(q); }); mean += pts.length >= 3 ? Math.abs(area(hull(pts))) * (b.circle ? 0.785 : 1) : 0; });
+        mean /= Math.max(1, list.length);
+        var alive = e.max, k = (e.size || 1), rate = 0;
+        (e.track || []).forEach(function (f) { rate = Math.max(rate, f[3] || 0); });
+        if (e.lifetime > 0) alive = Math.min(alive, Math.ceil(rate * e.lifetime) + 1);
+        var a = alive * mean * k * k * (1 + (e.sizeVariation || 0) * (e.sizeVariation || 0) / 3);
+        fill += a; if (a > worstArea) { worstArea = a; worst = e.id; }
+      });
+      var room = scene.width * scene.height;
+      if (fill > room * 0.8) warnings.push({ id: worst, code: 'particulas-no-caben', ratio: fill / room });
+    }
+    // Al menos 2 subpasos por fotograma: con 1 (calidad Rápida a 60 fps) un montón apretado de letras podía sacar una
+    // partícula a través de la pared durante un fotograma (9 px fuera, 242° de giro, y volvía).
+    // Rebotes muy elásticos (≥ 0,8): con 2 subpasos por fotograma Box2D devuelve algo de energía de más en cada bote (+2 %
+    // de altura por rebote, acumulado: la pelota subía cada vez más). Con 4 o más queda en ±0,5 %.
+    var bouncy = Math.max(w.wallBounce || 0, maxRestitution(scene));
+    if (!fixedQuality && bouncy >= 0.8 && hz < 4 * fps) { warnings.push({ id: null, code: 'calidad-rebote', hz: Math.ceil(4 * fps), from: hz, restitution: bouncy }); hz = Math.ceil(4 * fps); }
+    var sub = Math.max(2, Math.ceil(hz / fps)), dt = dtFrame / sub, vmax = speedLimit(scene, pending, fps) / PPM, governed = {};
     // Cuerpos que empiezan solapados: Box2D los separa hasta 0,2 m por subpaso, así que a más calidad más violento era el
     // «salto» (hasta 14000 px/s medidos). Se limita la corrección a 800 px/s, sea cual sea la calidad. Pilas: sin cambios.
     planck.Settings.maxLinearCorrection = Math.min(0.2, 800 / PPM * dt);
@@ -396,6 +653,63 @@
     var world = new planck.World({ gravity: Vec2(-Math.sin(ga) * g, Math.cos(ga) * g) });
     var drag = Math.max(0, w.airDrag || 0), out = { frames: frames, fps: fps, bodies: {}, particles: [], contacts: {}, warnings: warnings };
     var ground = world.createBody({ type: 'static' }), byId = {};
+    // Rebote en una pasada aparte (como Box2D 3): la restitución dentro del solucionador de Box2D 2.x, punto a punto, metía
+    // energía en polígonos que giran (con rebote 0,97 un polígono acababa un 20 % por encima de donde empezó; con 1, un
+    // 44 %). Antes de resolver se guarda la velocidad de acercamiento de cada punto; Box2D resuelve el choque sin rebote y
+    // después se aplica el impulso justo para salir a e × esa velocidad, sin tirar nunca de los cuerpos.
+    var gWorld = world.getGravity(), vThreshold = planck.Settings.velocityThreshold, stepId = 0, gLen = Math.sqrt(world.getGravity().x * world.getGravity().x + world.getGravity().y * world.getGravity().y);
+    // Energía cinética (traslación + giro) de un cuerpo dinámico, en J (unidades de Box2D).
+    function kinetic(b) { var v = b.getLinearVelocity(), w = b.getAngularVelocity(), m = b.getMass(), lc = b.getLocalCenter(), I = b.getInertia() - m * (lc.x * lc.x + lc.y * lc.y); return 0.5 * m * (v.x * v.x + v.y * v.y) + 0.5 * I * w * w; }
+    function rememberKE(b) { if (b.isDynamic() && b.gravedadKEStep !== stepId) { b.gravedadKE = kinetic(b); b.gravedadKEStep = stepId; } }
+    world.on('pre-solve', function (contact) {
+      var fA = contact.getFixtureA(), fB = contact.getFixtureB(), e = Math.max(fA.gravedadE || 0, fB.gravedadE || 0);
+      contact.gravedadBounce = null;
+      if (e <= 0) return;
+      var wm = contact.getWorldManifold(null);
+      if (!wm || !wm.points || !wm.points.length) return;
+      var bA = fA.getBody(), bB = fB.getBody(), n = Vec2(wm.normal.x, wm.normal.y), pts = [];
+      rememberKE(bA); rememberKE(bB);
+      for (var i = 0; i < wm.points.length; i++) {
+        var p = Vec2(wm.points[i].x, wm.points[i].y), vA = bA.getLinearVelocityFromWorldPoint(p), vB = bB.getLinearVelocityFromWorldPoint(p);
+        pts.push({ p: p, vn: n.x * (vB.x - vA.x) + n.y * (vB.y - vA.y) });
+      }
+      contact.gravedadBounce = { e: e, n: n, pts: pts };
+    });
+    world.on('post-solve', function (contact, impulse) {
+      var B = contact.gravedadBounce;
+      if (!B) return;
+      contact.gravedadBounce = null;
+      var bA = contact.getFixtureA().getBody(), bB = contact.getFixtureB().getBody(), n = B.n, imp = impulse.normalImpulses, bounced = false;
+      // Varias pasadas con impulso acumulado por punto: converge al reparto simultáneo entre los puntos (una caja que cae
+      // plana rebota recta; aplicándolos de uno en uno la primera esquina se llevaba todo y la caja salía girando).
+      var gn = ((bB.isDynamic() ? 1 : 0) - (bA.isDynamic() ? 1 : 0)) * (n.x * gWorld.x + n.y * gWorld.y) * dt, acc = [], live = [];
+      for (var i = 0; i < B.pts.length; i++) {
+        var pt = B.pts[i]; acc.push(0);
+        if (pt.vn > -vThreshold || !(imp[i] > 0)) { live.push(null); continue; }
+        var p = pt.p, rA = Vec2(p.x - bA.m_sweep.c.x, p.y - bA.m_sweep.c.y), rB = Vec2(p.x - bB.m_sweep.c.x, p.y - bB.m_sweep.c.y);
+        var cA = rA.x * n.y - rA.y * n.x, cB = rB.x * n.y - rB.y * n.x, k = bA.m_invMass + bB.m_invMass + bA.m_invI * cA * cA + bB.m_invI * cB * cB;
+        // El cuerpo pasa un subpaso parado en el contacto: se devuelve media gravedad del subpaso (Box2D 2.x devolvía la
+        // entera y ganaba altura; sin nada se perdía un 2,8 % por bote a 12 fps).
+        live.push(k > 0 ? { p: p, k: k, target: -B.e * (pt.vn + 0.5 * Math.min(0, gn)), low: -imp[i] } : null);
+      }
+      for (var it = 0; it < 8; it++) for (i = 0; i < live.length; i++) {
+        var L = live[i]; if (!L) continue;
+        var vA2 = bA.getLinearVelocityFromWorldPoint(L.p), vB2 = bB.getLinearVelocityFromWorldPoint(L.p), vn2 = n.x * (vB2.x - vA2.x) + n.y * (vB2.y - vA2.y);
+        var next = Math.max(L.low, acc[i] + (L.target - vn2) / L.k), d = next - acc[i];
+        if (Math.abs(d) < 1e-12) continue;
+        acc[i] = next;
+        bB.applyLinearImpulse(Vec2(n.x * d, n.y * d), L.p, true);
+        bA.applyLinearImpulse(Vec2(-n.x * d, -n.y * d), L.p, true);
+        bounced = true;
+      }
+      // Un cuerpo que rebota contra algo fijo no sale con más energía de la que traía (más lo que la gravedad le dio en el
+      // subpaso): varias piezas tocando a la vez (un trazo en U, una letra) podían sumar giro y ganar altura en cada bote.
+      if (!bounced) return;
+      var dyn = bA.isDynamic() && !bB.isDynamic() ? bA : bB.isDynamic() && !bA.isDynamic() ? bB : null;
+      if (!dyn || dyn.gravedadKEStep !== stepId) return;
+      var v = dyn.getLinearVelocity(), now = kinetic(dyn), allowed = dyn.gravedadKE + dyn.getMass() * gLen * Math.sqrt(v.x * v.x + v.y * v.y) * dt + 1e-12;
+      if (now > allowed) { var k2 = Math.sqrt(allowed / now); dyn.setLinearVelocity(Vec2(v.x * k2, v.y * k2)); dyn.setAngularVelocity(dyn.getAngularVelocity() * k2); }
+    });
 
     // Paredes en los bordes de la composición: cajas gruesas por fuera para que nada las atraviese.
     if (w.floor || w.sides || w.ceiling) {
@@ -406,6 +720,7 @@
       if (w.ceiling) boxes.push([W / 2, -T / 2 - o, W / 2 + T, T / 2]);
       if (w.sides) { boxes.push([-T / 2 - o, H / 2, T / 2, H / 2 + T]); boxes.push([W + T / 2 + o, H / 2, T / 2, H / 2 + T]); }
       boxes.forEach(function (b) { wall.createFixture(new planck.Box(b[2] / PPM, b[3] / PPM, Vec2(b[0] / PPM, b[1] / PPM), 0), { friction: w.wallFriction === undefined ? 0.5 : w.wallFriction, restitution: w.wallBounce || 0 }); });
+      ownRestitution(wall);
     }
 
     var live = [];
@@ -429,23 +744,59 @@
     // Partículas: emisores que crean cuerpos dinámicos copiando la forma de una capa plantilla.
     var emitters = (scene.emitters || []).map(function (e, i) {
       var shapes = e.shapes || [e.shape];
-      return { def: e, built: shapes.map(buildPieces), random: rng(e.seed || (i + 1) * 7919), carry: 0, count: 0 };
+      return { def: e, built: emitterBuilt[i], random: rng(e.seed || (i + 1) * 7919), carry: 0, count: 0 };
     });
 
+    // ¿Se solapa (cajas de colisión) con alguna de las partículas nacidas en este fotograma?
+    function crowded(body, list) {
+      if (!list.length) return false;
+      for (var f = body.getFixtureList(); f; f = f.getNext()) {
+        var a = f.getAABB(0);
+        for (var i = 0; i < list.length; i++) for (var g = list[i].getFixtureList(); g; g = g.getNext()) {
+          var b = g.getAABB(0);
+          if (a.lowerBound.x < b.upperBound.x && b.lowerBound.x < a.upperBound.x && a.lowerBound.y < b.upperBound.y && b.lowerBound.y < a.upperBound.y) {
+            // Las cajas se tocan: se comprueba el solape real de las piezas.
+            if (planck.testOverlap(f.getShape(), 0, g.getShape(), 0, body.getTransform(), list[i].getTransform())) return true;
+          }
+        }
+      }
+      return false;
+    }
     function emit(k) {
       for (var i = 0; i < emitters.length; i++) {
         var em = emitters[i], e = em.def, f = at(e.track, k), x = f[0], y = f[1], angle = f[2], rate = f[3], speed = f[4], spread = f[5], width = f[6];
         if (k < (e.from || 0) || (e.to !== undefined && e.to !== null && k >= e.to)) continue;
         em.carry += Math.max(0, rate) / fps;
+        // Varias partículas en el mismo fotograma (mucho ritmo, pocos fps) nacían a la vez en el mismo punto, unas dentro de
+        // otras: Box2D tardaba segundos en separarlas (100 letras a 12 fps: 200 s). Cada una nace en su instante dentro del
+        // fotograma y ya ha recorrido lo suyo (velocidad · edad + ½ · gravedad · edad²).
+        var batch = Math.min(Math.floor(em.carry), e.max - em.count), slot = 0, born = [];
         while (em.carry >= 1 && em.count < e.max) {
           em.carry -= 1; em.count++;
+          var age = batch > 1 ? (batch - 1 - slot) / batch * dtFrame : 0; slot++;
           var r = em.random, which = em.built.length > 1 ? Math.min(em.built.length - 1, Math.floor(r() * em.built.length)) : 0, size = Math.max(0.05, (e.size || 1) * (1 + (r() * 2 - 1) * (e.sizeVariation || 0)));
           var dir = rad(angle + (r() * 2 - 1) * spread / 2), along = (r() - 0.5) * width, base = rad(angle);
           var px = x - Math.sin(base) * along, py = y + Math.cos(base) * along, v = speed * (1 + (r() * 2 - 1) * (e.speedVariation || 0));
+          // Solo si así quedan separadas (hueco entre nacimientos ≥ su tamaño): medio solapadas, Box2D las separaba de golpe.
+          if (age && v * dtFrame / batch < fitSize(em.built[which]) * size) age = 0;
+          if (age) {
+            var gw = world.getGravity(), ax = Math.cos(dir) * v * age + 0.5 * gw.x * PPM * age * age, ay = Math.sin(dir) * v * age + 0.5 * gw.y * PPM * age * age;
+            var nx = px + ax, ny = py + ay, hit = 1;
+            // Ni fuera de la composición ni a través de un obstáculo (un rayo desde el emisor: se queda antes del primero).
+            if ((w.sides && (nx < 0 || nx > scene.width)) || (w.floor && ny > scene.height) || (w.ceiling && ny < 0)) hit = 0;
+            else world.rayCast(Vec2(px / PPM, py / PPM), Vec2(nx / PPM, ny / PPM), function (fx, point, normal, fraction) { hit = Math.min(hit, fraction); return fraction; });
+            if (hit < 1) age = 0; else { px = nx; py = ny; }
+          }
           var body = world.createBody({ type: 'dynamic', position: Vec2(px / PPM, py / PPM), angle: e.randomRotation ? r() * Math.PI * 2 : 0, linearDamping: drag, angularDamping: drag });
           var n = attach(body, scalePieces(em.built[which], size), masses.material((e.materials && e.materials[which]) || e.material));
           if (!n) { world.destroyBody(body); continue; }
-          body.setLinearVelocity(Vec2(Math.cos(dir) * v / PPM, Math.sin(dir) * v / PPM));
+          // Dos partículas no pueden nacer una dentro de otra en el mismo fotograma: Box2D las separaba de golpe (una
+          // «explosión» falsa y, con letras de 12 piezas, segundos por fotograma). La que no cabe espera al siguiente
+          // fotograma; si tampoco cabe entonces, el emisor no da más de sí (no se acumulan atrasos).
+          if (crowded(body, born)) { world.destroyBody(body); em.count--; em.carry = Math.min(em.carry + 1, 1.999); break; }
+          born.push(body);
+          var gv = world.getGravity();
+          body.setLinearVelocity(Vec2(Math.cos(dir) * v / PPM + gv.x * age, Math.sin(dir) * v / PPM + gv.y * age));
           body.gravedadEmitter = e.id;
           body.gravedadThin = thickness(em.built[which]) * size / PPM;
           body.gravedadCompact = span(em.built[which]) <= 3 * thickness(em.built[which]);
@@ -597,7 +948,7 @@
         drive(k);
         guardTunneling();
         current = k + 1;
-        for (var s = 0; s < sub; s++) { applyForces(k); remember(); world.step(dt, 8, 3); govern(); }
+        for (var s = 0; s < sub; s++) { applyForces(k); remember(); stepId++; world.step(dt, 8, 3); govern(); }
         for (i = 0; i < live.length; i++) {
           var q = live[i].body.getPosition();
           if (!isFinite(q.x) || !isFinite(q.y)) throw Error('La simulación se volvió inestable. Revisa tamaños y fuerzas extremas.');
@@ -611,5 +962,5 @@
 
   function run(scene) { var s = create(scene); s.step(); return s.result(); }
 
-  return { planckSettings: function () { return planck.Settings; }, create: create, run: run, decompose: decompose, buildPieces: buildPieces, strokeBoxes: strokeBoxes, clean: clean, hull: hull, area: area, PPM: PPM };
+  return { planckSettings: function () { return planck.Settings; }, create: create, run: run, decompose: decompose, buildPieces: buildPieces, strokeBoxes: strokeBoxes, tidy: tidy, clean: clean, hull: hull, area: area, PPM: PPM };
 }));

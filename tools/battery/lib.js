@@ -24,7 +24,7 @@ const RES = [[64, 64], [640, 360], [1280, 720], [1920, 1080], [1080, 1920], [384
 const PPM = Sim.PPM;
 const MAX_TRANSLATION_PX = Sim.planckSettings().maxTranslation * PPM; // límite por subpaso del motor
 
-function substeps(scene) { const q = Math.max(60, Math.min(960, (scene.world && scene.world.quality) || 240)); return Math.max(1, Math.ceil(q / scene.fps)); }
+function substeps(scene) { const q = Math.max(60, Math.min(960, (scene.world && scene.world.quality) || 240)); return Math.max(2, Math.ceil(q / scene.fps)); }
 function speedCap(scene) { return MAX_TRANSLATION_PX * substeps(scene) * scene.fps; }
 
 // ---------- Formas ----------
