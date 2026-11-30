@@ -294,11 +294,6 @@
       if (closed && clean.length > 2 && dist2(clean[0], clean[clean.length - 1]) <= 0.25) clean.pop();
       clean = coarsen(clean, closed, Math.min(STROKE_EPS, h / 2));
       var n = clean.length, count = closed ? n : n - 1;
-      // Banda en inglete: cada tramo es un cuadrilátero que comparte el lado exacto con el siguiente. Con cajas solapadas
-      // en las uniones, un cuerpo pequeño apretado por otro muy pesado quedaba encajado en el solape (7 px dentro de un
-      // aro grueso, para siempre). Si una esquina es muy aguda o el trazo es más grueso que la curva, se usan cajas.
-      var band = miterBand(clean, closed, h);
-      if (band) { for (var bq = 0; bq < band.length; bq++) out.push(band[bq]); continue; }
       for (var s = 0; s < count; s++) {
         var a = clean[s], b = clean[(s + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy);
         if (len < 0.5) continue;
@@ -352,33 +347,6 @@
     built.pieces.forEach(function (q) { ringArea += Math.abs(area(q)); });
     filled.pieces.forEach(function (q) { fullArea += Math.abs(area(q)); });
     return { pieces: filled.pieces, warnings: built.warnings, sealed: true, densityScale: Math.min(1, ringArea / Math.max(1e-9, fullArea)) };
-  }
-
-  function miterBand(pts, closed, h) {
-    var n = pts.length, count = closed ? n : n - 1, L = [], R = [], i;
-    if (n < 2) return null;
-    var seg = function (k) { var a = pts[k % n], b = pts[(k + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.sqrt(dx * dx + dy * dy); return l < 1e-9 ? null : [dx / l, dy / l]; };
-    for (i = 0; i < n; i++) {
-      var prev = closed || i > 0 ? seg((i + n - 1) % n) : null, next = closed || i < n - 1 ? seg(i) : null, nx, ny;
-      if (prev && next) {
-        var mx = -prev[1] - next[1], my = prev[0] + next[0], ml = Math.sqrt(mx * mx + my * my);
-        if (ml < 1e-6) return null; // vuelta atrás
-        mx /= ml; my /= ml;
-        var cos = mx * -next[1] + my * next[0];
-        if (cos < 0.25) return null; // esquina con inglete de más de 4 medios grosores (límite de After)
-        nx = mx * h / cos; ny = my * h / cos;
-      } else { var d = prev || next; if (!d) return null; nx = -d[1] * h; ny = d[0] * h; }
-      L.push([pts[i][0] + nx, pts[i][1] + ny]); R.push([pts[i][0] - nx, pts[i][1] - ny]);
-    }
-    var out = [];
-    for (i = 0; i < count; i++) {
-      var j = (i + 1) % n, q = [L[i], L[j], R[j], R[i]];
-      if (area(q) < 0) q = [R[i], R[j], L[j], L[i]];
-      // Convexo y sin cruzarse (si la curva es más cerrada que el grosor, los lados interiores se cruzan).
-      for (var c = 0; c < 4; c++) { var a = q[c], b = q[(c + 1) % 4], e = q[(c + 2) % 4]; if ((b[0] - a[0]) * (e[1] - b[1]) - (b[1] - a[1]) * (e[0] - b[0]) <= 0) return null; }
-      out.push(q);
-    }
-    return out;
   }
 
   // ---------- Formas → fixtures ----------
@@ -532,11 +500,17 @@
       var b = pending[i].def;
       if (b.type !== 'dynamic') continue;
       if (b.velocity) speed = Math.max(speed, Math.sqrt((b.velocity.x || 0) * (b.velocity.x || 0) + (b.velocity.y || 0) * (b.velocity.y || 0)));
-      var t = thickness(pending[i].built);
+      // Grosor de la pared: el del trazo si la forma es hueca; si está rellena (aunque tenga trazo), su anchura mínima
+      // (un rectángulo relleno con trazo de 8 px no es una pared fina; una barra de 3 px sí).
+      var t = b.shape && b.shape.kind === 'stroke' ? thickness(pending[i].built) : Math.max(thickness(pending[i].built), fitSize(pending[i].built));
       if (span(pending[i].built) > 3 * t) thin = Math.min(thin, t);
     }
     (scene.emitters || []).forEach(function (e) { if (!e.max || !e.track) return; e.track.forEach(function (f) { speed = Math.max(speed, Math.abs(f[4] || 0) * (1 + (e.speedVariation || 0))); }); });
-    if (!isFinite(thin) || speed <= 0) return { hz: 0 };
+    // También la velocidad que da la caída dentro de la composición: un cuerpo que cae sobre un trazo en U de 8 px lo
+    // atravesaba apretado por otro (calidad 480) aunque nada empezara rápido.
+    var g = Math.abs((scene.world && scene.world.gravity !== undefined) ? scene.world.gravity : 980);
+    if (isFinite(thin) && thin < 12 && pending.length > 1) speed = Math.max(speed, Math.sqrt(2 * g * Math.max(scene.width || 0, scene.height || 0)));
+    if (!isFinite(thin) || speed <= 0) return { hz: 0, thickness: thin, speed: speed };
     return { hz: Math.min(960, Math.ceil(2 * speed / thin)), thickness: thin, speed: speed };
   }
   function maxRestitution(scene) {
@@ -619,6 +593,9 @@
     // Paredes dinámicas finas (anillos, tablas, vasos que se mueven) frente a cuerpos o partículas rápidos: el solucionador
     // puede apretar un cuerpo a través de la pared en un choque múltiple. Cada subpaso debe avanzar menos de medio grosor.
     var walls = thinWallHz(scene, pending);
+    // Pared fina + un cuerpo mucho más pesado encima: no es la velocidad sino la presión la que la atraviesa (un trazo en U
+    // de 8 px bajo un cuerpo 92× más denso dejaba otro cuerpo cruzado en la pared). Calidad máxima.
+    if (walls.thickness < 12 && masses.ratio > 20) walls.hz = Math.max(walls.hz, 960);
     if (!fixedQuality && walls.hz > hz) { warnings.push({ id: null, code: 'calidad-paredes', hz: walls.hz, from: hz, thickness: walls.thickness, speed: walls.speed }); hz = walls.hz; }
     if (masses.clamped) warnings.push({ id: null, code: 'masa-limitada', ratio: masses.raw, limit: masses.limit });
     // Emisores que llenan más de lo que cabe: con suelo y lados, las partículas se apilan unas dentro de otras, el

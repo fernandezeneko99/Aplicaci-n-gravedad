@@ -46,7 +46,7 @@ test('P1: aros agrupados — una bola pequeña sigue dentro del hueco y los aros
 });
 
 test('P1: aros sellados (nada cabe) conservan la masa: caen igual y no se meten unos en otros', () => {
-  const mk = (sealable) => ({ fps: 25, frames: 60, width: 300, height: 300, world: { gravity: 980, floor: true, sides: true }, bodies: [
+  const mk = (sealable) => ({ fps: 25, frames: 60, width: 300, height: 300, world: { gravity: 980, floor: true, sides: true, fixedQuality: true }, bodies: [
     { id: 'R', type: 'dynamic', pose: { x: 150, y: 260, a: 0 }, shape: ring(5, 2) },
     { id: 'S', type: 'dynamic', pose: { x: 150, y: 60, a: 0 }, shape: sealable ? { kind: 'box', w: 30, h: 30 } : { kind: 'box', w: 3, h: 3 } }
   ] });

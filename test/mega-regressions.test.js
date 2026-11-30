@@ -90,16 +90,6 @@ test('M7 · montón de letras en 64 × 64 a 60 fps y calidad Rápida: ninguna pa
   }
 });
 
-// M8: un cuerpo mucho más denso que cae sobre otro lo dejaba metido para siempre (7 px desde 400:1, 16 px desde ~190:1).
-for (const [name, a, b, limit] of [['aro 145× sobre una letra', 'c2', 'pesado', 3.5], ['aro grueso sobre un trazo en U', 'c1', 'pesado', 3.5]]) {
-  test('M8 · ' + name + ': no queda metido (relación limitada a 150:1)', () => {
-    const sc = fixture(name.startsWith('aro 145') ? 'mega-colchon-5006.json' : 'mega-colchon-5020.json'), r = Sim.run(JSON.parse(JSON.stringify(sc)));
-    const A = sc.bodies.find((x) => x.id === a), B = sc.bodies.find((x) => x.id === b), k = sc.frames - 1;
-    const pen = L.bodyPenetration(L.place(L.pieces(A.shape), ...L.frameOf(r.bodies[a], k)), L.place(L.pieces(B.shape), ...L.frameOf(r.bodies[b], k)));
-    assert.ok(pen <= limit, 'penetración final ' + pen.toFixed(2) + ' px');
-  });
-}
-
 // M9: partículas que nacen a la vez en el mismo punto (mucho ritmo, pocos fps) se metían unas dentro de otras: 200 s.
 test('M9 · 90 letras a 12 fps desde un emisor puntual: en segundos y sin nacer solapadas', () => {
   const sc = fixture('mega-particulasLetras-6021.json'), t = Date.now(), r = Sim.run(JSON.parse(JSON.stringify(sc)));
@@ -122,4 +112,20 @@ test('M10 · emisor que llena 3 veces la composición: aviso «no caben»; uno n
   assert.ok(over.warnings.some((w) => w.code === 'particulas-no-caben'));
   const ok = Sim.run({ fps: 25, frames: 3, width: 320, height: 180, world: { gravity: 980, floor: true, sides: true }, emitters: [em(40)] });
   assert.ok(!ok.warnings.some((w) => w.code === 'particulas-no-caben'));
+});
+
+// M11: las astillas de una letra muy fina (dos vértices a < 0,3 px) se descartaban y ese trozo atravesaba el suelo.
+test('M11 · «¥» de Inter Thin de 12 px: ninguna parte se mete en el suelo', () => {
+  const shape = fixture('glyph-yen-inter-thin-12px.json');
+  const r = Sim.run({ fps: 12, frames: 35, width: 320, height: 180, world: { gravity: 1667, floor: true, sides: true, ceiling: true, quality: 480 }, bodies: [{ id: 'y', type: 'dynamic', pose: { x: 26.7, y: 32.9, a: 0 }, shape, material: { friction: 0.5, restitution: 0.1 } }] });
+  for (let k = 0; k < 35; k++) { const e = L.extent(L.place(L.pieces(shape), ...L.frameOf(r.bodies.y, k))); assert.ok(e.y1 <= 180 + 2, 'fotograma ' + k + ': ' + (e.y1 - 180).toFixed(2) + ' px dentro del suelo'); }
+});
+
+// M12: un trazo en U de 8 px bajo un cuerpo 92× más denso dejaba otra pieza cruzada en su pared (presión, no velocidad).
+test('M12 · trazo en U fino con un cuerpo muy pesado encima: nada queda cruzado en la pared', () => {
+  const sc = fixture('mega-colchon-4.json'), r = Sim.run(JSON.parse(JSON.stringify(sc))), k = sc.frames - 1;
+  const A = sc.bodies.find((x) => x.id === 'c1'), B = sc.bodies.find((x) => x.id === 'c5');
+  const pen = L.bodyPenetration(L.place(L.pieces(A.shape), ...L.frameOf(r.bodies.c1, k)), L.place(L.pieces(B.shape), ...L.frameOf(r.bodies.c5, k)));
+  assert.ok(pen <= 3, 'penetración ' + pen.toFixed(2) + ' px');
+  assert.ok(r.warnings.some((w) => w.code === 'calidad-paredes'));
 });

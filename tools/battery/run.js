@@ -4,7 +4,7 @@
  * Batería de escenas del motor de Gravedad.
  *
  *   node tools/battery/run.js                     ejecuta (o retoma) la batería completa por lotes
- *   node tools/battery/run.js --pilot             lote piloto: 10 escenas por familia, sin guardar progreso
+ *   node tools/battery/run.js --pilot [N]         lote piloto: N escenas por familia (10; 30 en mega), sin guardar
  *   node tools/battery/run.js --family F --seed N repite un caso y muestra su detalle
  *   node tools/battery/run.js --reset             borra el progreso guardado
  *   (columna «limitador»: escenas en las que el motor recortó una velocidad sin causa física, B7)
@@ -127,7 +127,7 @@ async function battery(pilot) {
   const hash = engineHash(), st = pilot ? { engine: hash, lots: {}, stress: {} } : loadState(hash), workers = +(opt('workers') || os.cpus().length);
   const jobs = [];
   for (const name of Object.keys(families)) {
-    const only = opt('only'), count = pilot ? (MEGA ? 30 : 10) : families[name].count;
+    const only = opt('only'), count = pilot ? (opt('pilot') !== true ? +opt('pilot') : MEGA ? 30 : 10) : families[name].count;
     if (only && only.split(',').indexOf(name) < 0) continue;
     for (let s = 0; s < count; s += LOT) { const key = name + ':' + s; if (!st.lots[key]) jobs.push({ family: name, start: s, end: Math.min(count, s + LOT), key }); }
   }
@@ -177,6 +177,7 @@ function summarize(st, pilot) {
   if (!pilot) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, SUMMARY), JSON.stringify(summary, null, 1)); }
   console.log('\nFamilia              escenas  fallos  determinismo  ms/escena  limitador');
   for (const n of Object.keys(fam)) console.log(n.padEnd(20) + String(fam[n].escenas).padStart(8) + String(fam[n].fallos).padStart(8) + String(fam[n].determinismo).padStart(14) + String(Math.round(fam[n].ms / Math.max(1, fam[n].escenas))).padStart(11) + String(fam[n].limitador).padStart(11) + (fam[n].fallos ? '  ' + JSON.stringify(fam[n].tipos) : ''));
+  if (pilot && failures.length) { console.log('\nFallos (primeros 40):'); failures.slice(0, 40).forEach((f) => console.log('  ' + f.family + ' ' + f.seed + ' · ' + f.check + ' · esperado ' + f.expected + ' · observado ' + f.observed)); }
   console.log('\nEjecutadas ' + scenes + ' · distintas ' + hashes.size + ' · determinismo ' + det + ' (' + detFail + ' fallidas) · estrés ' + stress.length + ' (' + stress.filter((s) => s.fallos).length + ' con fallo) · con fallo ' + summary.escenasConFallo);
   return summary;
 }
