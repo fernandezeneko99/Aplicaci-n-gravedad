@@ -488,7 +488,9 @@
     // Límite de relación: 150:1 con la gravedad terrestre y proporcionalmente menos con más gravedad.
     var g = Math.abs((scene.world && scene.world.gravity !== undefined) ? scene.world.gravity : 980), limit = Math.max(50, MAX_RATIO * Math.min(1, 980 / Math.max(1, g)));
     var max = ds.length ? Math.max.apply(null, ds) : 1, min = ds.length ? Math.min.apply(null, ds) : 1, raw = max / min, floor = max / limit, ratio = Math.min(raw, limit);
-    var base = ratio <= 10 ? 0 : ratio <= 40 ? 120 : ratio <= 200 ? 240 : 960;
+    // Con el límite en 150:1 el tramo de 960 debe empezar antes (60:1): dos letras de 115:1 a 240 pasos/s quedaban 11 px
+    // una dentro de otra.
+    var base = ratio <= 10 ? 0 : ratio <= 40 ? 120 : ratio <= 60 ? 240 : 960;
     // Umbrales medidos con la gravedad terrestre: la penetración crece con g·dt², así que con más gravedad hacen falta más pasos.
     var need = base * Math.max(1, Math.sqrt(g / 980)), hz = 0;
     if (base) { hz = 960; for (var q = 0; q < STEPS.length; q++) if (STEPS[q] >= need) { hz = STEPS[q]; break; } }
@@ -939,5 +941,5 @@
 
   function run(scene) { var s = create(scene); s.step(); return s.result(); }
 
-  return { planckSettings: function () { return planck.Settings; }, create: create, run: run, decompose: decompose, buildPieces: buildPieces, strokeBoxes: strokeBoxes, tidy: tidy, clean: clean, hull: hull, area: area, PPM: PPM };
+  return { planckSettings: function () { return planck.Settings; }, create: create, run: run, decompose: decompose, buildPieces: buildPieces, strokeBoxes: strokeBoxes, tidy: tidy, unpinch: unpinch, clean: clean, hull: hull, area: area, PPM: PPM };
 }));

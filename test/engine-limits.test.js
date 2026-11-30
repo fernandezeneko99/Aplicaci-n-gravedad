@@ -33,7 +33,7 @@ for (const [ratio, quality, maxPen] of [[39, 60, 1.5], [200, 240, 1.5], [1000, 2
   test('B2 · pila con relación de densidades ' + ratio + ':1 a ' + quality + ' Hz: penetración ≤ ' + maxPen + ' px', () => {
     const sc = stack(ratio, quality), r = Sim.run(sc), pen = worstPenetration(sc, r);
     assert.ok(pen <= maxPen, 'penetración ' + pen.toFixed(2) + ' px');
-    const needed = Math.min(ratio, 150) <= 40 ? 120 : Math.min(ratio, 150) <= 200 ? 240 : 960;
+    const needed = Math.min(ratio, 150) <= 40 ? 120 : Math.min(ratio, 150) <= 60 ? 240 : 960;
     assert.strictEqual(r.warnings.some((w) => w.code === 'calidad-subida'), needed > quality, 'aviso de calidad subida solo si hace falta');
     if (ratio > 150) assert.ok(r.warnings.some((w) => w.code === 'masa-limitada'));
   });

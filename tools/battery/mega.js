@@ -24,7 +24,8 @@ function segDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * d
 function polyDist(q, p) { if (inside(q, p)) return 0; let d = Infinity; for (let i = 0; i < q.length; i++) d = Math.min(d, segDist(p, q[i], q[(i + 1) % q.length])); return d; }
 function decompositionCheck(shape, tol) {
   tol = tol || 1.3;
-  const built = Sim.buildPieces(shape), contours = shape.contours.map((c) => c.filter(() => true)).filter((c) => c.length >= 3);
+  // Mismo criterio que el motor: los contornos pellizcados se parten y los agujeros (y muescas) se rellenan.
+  const built = Sim.buildPieces(shape), contours = Sim.unpinch(shape.contours).filter((c) => c.length >= 3);
   if (built.warnings.indexOf('contorno-cruzado') >= 0 || !built.pieces.length) return []; // contorno que se cruza: se usa la envolvente (con aviso)
   const outers = contours.filter((c) => !contours.some((o) => o !== c && Math.abs(Sim.area(o)) > Math.abs(Sim.area(c)) && c.every((p) => inside(o, p))));
   for (const c of outers) {
@@ -393,7 +394,8 @@ families.energia = { count: 80000, make(seed) {
   return { scene, check(res) {
     const vmax = Math.max(...bodies.map((b) => Math.hypot(b.velocity.x, b.velocity.y)));
     const out = genericChecks(scene, res, { penTol: impactTol(scene, 2 * vmax) }); if (out.length) return out;
-    let e0 = 0; for (const b of bodies) e0 += 0.5 * K.area(b.shape) * b.material.density * (b.velocity.x * b.velocity.x + b.velocity.y * b.velocity.y);
+    for (const b of bodies) if (!res.bodies[b.id] && ignored(res, b.id).length) return ignored(res, b.id);
+    let e0 = 0; for (const b of bodies) if (res.bodies[b.id]) e0 += 0.5 * K.area(b.shape) * b.material.density * (b.velocity.x * b.velocity.x + b.velocity.y * b.velocity.y);
     for (let k = 2; k < scene.frames; k += Math.max(1, Math.floor(scene.frames / 15))) {
       const ek = K.kinetic(scene, res, k);
       if (ek > e0 * 1.1 + 1e-6) return [fail('energía', '≤ inicial ×1,1 (' + e0.toExponential(3) + ')', ek.toExponential(3) + ' (×' + (ek / e0).toFixed(3) + ')', k)];

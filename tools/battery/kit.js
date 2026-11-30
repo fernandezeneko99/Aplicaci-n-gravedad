@@ -183,7 +183,8 @@ function kinetic(scene, res, k) {
   let e = 0;
   for (const b of scene.bodies || []) {
     if (b.type !== 'dynamic') continue;
-    const rec = res.bodies[b.id], f0 = L.frameOf(rec, k - 1), f1 = L.frameOf(rec, k); if (!f0 || !f1) continue;
+    const rec = res.bodies[b.id]; if (!rec) continue; // cuerpo demasiado pequeño, ignorado con aviso
+    const f0 = L.frameOf(rec, k - 1), f1 = L.frameOf(rec, k); if (!f0 || !f1) continue;
     const m = area(b.shape) * ((b.material && b.material.density) || 1), vx = (f1[0] - f0[0]) * scene.fps, vy = (f1[1] - f0[1]) * scene.fps;
     e += 0.5 * m * (vx * vx + vy * vy);
   }

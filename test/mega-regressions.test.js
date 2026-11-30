@@ -127,5 +127,14 @@ test('M12 · trazo en U fino con un cuerpo muy pesado encima: nada queda cruzado
   const A = sc.bodies.find((x) => x.id === 'c1'), B = sc.bodies.find((x) => x.id === 'c5');
   const pen = L.bodyPenetration(L.place(L.pieces(A.shape), ...L.frameOf(r.bodies.c1, k)), L.place(L.pieces(B.shape), ...L.frameOf(r.bodies.c5, k)));
   assert.ok(pen <= 3, 'penetración ' + pen.toFixed(2) + ' px');
-  assert.ok(r.warnings.some((w) => w.code === 'calidad-paredes'));
+  assert.ok(r.warnings.some((w) => w.code === 'calidad-paredes' || w.code === 'calidad-subida'), 'calidad subida con aviso');
+});
+
+// M13: con el límite de 150:1 el tramo de calidad 960 (antes desde 200:1) ya no se alcanzaba: dos letras de 115:1
+// quedaban 11 px una dentro de otra a 240 pasos/s.
+test('M13 · letra 115× más densa sobre otra letra: no quedan una dentro de otra', () => {
+  const sc = fixture('mega-colchon-34.json'), r = Sim.run(JSON.parse(JSON.stringify(sc))), k = sc.frames - 1;
+  const A = sc.bodies.find((x) => x.id === 'c3'), B = sc.bodies.find((x) => x.id === 'pesado');
+  const pen = L.bodyPenetration(L.place(L.pieces(A.shape), ...L.frameOf(r.bodies.c3, k)), L.place(L.pieces(B.shape), ...L.frameOf(r.bodies.pesado, k)));
+  assert.ok(pen <= 3, 'penetración ' + pen.toFixed(2) + ' px');
 });
