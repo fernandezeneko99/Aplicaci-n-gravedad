@@ -1,0 +1,15 @@
+{
+ "family": "pngAlfa",
+ "seed": 100174,
+ "engine": "c56ada71de2998e0",
+ "fails": [
+  {
+   "check": "pieza fuera del contorno",
+   "expected": "centro de cada pieza dentro del contorno",
+   "observed": "texto 88×15 tipo 6/8: (-9.7, 0.6)",
+   "frame": null
+  }
+ ],
+ "scene": null,
+ "repetir": "node tools/battery/run.js --suite mega --family pngAlfa --seed 100174"
+}

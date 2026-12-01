@@ -1,0 +1,88 @@
+{
+ "family": "limites",
+ "seed": 133626,
+ "engine": "c56ada71de2998e0",
+ "fails": [
+  {
+   "check": "penetración",
+   "expected": "≤ 21.73 px",
+   "observed": "b0↔b1 24.82 px",
+   "frame": 46
+  }
+ ],
+ "scene": {
+  "fps": 25,
+  "frames": 92,
+  "width": 1920,
+  "height": 4000,
+  "world": {
+   "gravity": 2909.956396743655,
+   "gravityAngle": -41.58442944288254,
+   "floor": true,
+   "sides": true,
+   "ceiling": true,
+   "quality": 120
+  },
+  "bodies": [
+   {
+    "id": "b0",
+    "type": "dynamic",
+    "pose": {
+     "x": 508.99212964744237,
+     "y": 271.0331024610612,
+     "a": 0
+    },
+    "shape": {
+     "kind": "stroke",
+     "thickness": 31.417690169095575,
+     "paths": [
+      {
+       "points": [
+        [
+         -119.61655396068089,
+         -119.61655396068089
+        ],
+        [
+         -119.61655396068089,
+         119.61655396068089
+        ],
+        [
+         119.61655396068089,
+         119.61655396068089
+        ],
+        [
+         119.61655396068089,
+         -119.61655396068089
+        ]
+       ],
+       "closed": false
+      }
+     ]
+    },
+    "material": {
+     "friction": 0.16024260525591671,
+     "restitution": 0.18456754172220827
+    }
+   },
+   {
+    "id": "b1",
+    "type": "dynamic",
+    "pose": {
+     "x": 632.2676797836546,
+     "y": 2875.57588639764,
+     "a": 0
+    },
+    "shape": {
+     "kind": "box",
+     "w": 283.3055335403419,
+     "h": 399.4844842581351
+    },
+    "material": {
+     "friction": 0.940185287501663,
+     "restitution": 0.14318250801879912
+    }
+   }
+  ]
+ },
+ "repetir": "node tools/battery/run.js --suite mega --family limites --seed 133626"
+}

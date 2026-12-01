@@ -1,0 +1,99 @@
+{
+ "family": "particulasFormas",
+ "seed": 39919,
+ "engine": "c56ada71de2998e0",
+ "fails": [
+  {
+   "check": "contención de partículas",
+   "expected": "dentro (±7.4 px)",
+   "observed": "e0#4 sale 10.6 px",
+   "frame": 13
+  }
+ ],
+ "scene": {
+  "fps": 60,
+  "frames": 21,
+  "width": 64,
+  "height": 64,
+  "overfilled": false,
+  "world": {
+   "gravity": 2899.232148891315,
+   "gravityAngle": 0,
+   "floor": true,
+   "sides": true,
+   "ceiling": true,
+   "quality": 120,
+   "airDrag": 0
+  },
+  "bodies": [],
+  "emitters": [
+   {
+    "id": "e0",
+    "max": 17,
+    "lifetime": 0,
+    "seed": 622291,
+    "from": 9,
+    "to": 31,
+    "size": 1.1135730030946434,
+    "sizeVariation": 0,
+    "speedVariation": 0.008247168269008398,
+    "spin": 452.9701257124543,
+    "randomRotation": true,
+    "shapes": [
+     {
+      "kind": "box",
+      "w": 10.666666666666666,
+      "h": 14.377720738202331
+     },
+     {
+      "kind": "poly",
+      "contours": [
+       [
+        [
+         4.7067440371339515,
+         0
+        ],
+        [
+         2.5450665210523737e-16,
+         4.156409052511056
+        ],
+        [
+         -3.752298838583132,
+         4.595240762115164e-16
+        ],
+        [
+         -5.659785271501224e-16,
+         -3.0810435985525446
+        ]
+       ]
+      ]
+     }
+    ],
+    "materials": [
+     {
+      "density": 2.543107061763294,
+      "friction": 0.07055066665634513,
+      "restitution": 0.0669575502164662
+     },
+     {
+      "density": 0.7148515457520261,
+      "friction": 0.9994096206501126,
+      "restitution": 0.43315896049607544
+     }
+    ],
+    "track": [
+     [
+      16.26713387966156,
+      11.777034693956375,
+      -126.59267795272171,
+      105.7789988105651,
+      1400.8561412338167,
+      78.31796885468066,
+      0.9812138199806213
+     ]
+    ]
+   }
+  ]
+ },
+ "repetir": "node tools/battery/run.js --suite mega --family particulasFormas --seed 39919"
+}

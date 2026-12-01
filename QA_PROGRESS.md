@@ -92,6 +92,10 @@ Documento vivo de calidad. Al retomar: leer «Siguiente acción», contrastar co
 | ídem · 400 partículas, 300 fot. | — | 5,8 / 6,9 s | 6,5 / 6,2 s (igual, dentro del ruido) | ídem |
 | ídem · pila 12 cajas densidad 1000 : 0,001 | — | 81 ms (resultado falso: la pila se hunde) | 170 ms (×2: calidad subida a propósito, B2) | ídem |
 | ídem · 100 cuerpos, 600 fot. | — | 139 ms | 156 ms (+12 %: limitador B7 y comprobaciones B5) | ídem |
+| Motor 1.3.0 → 1.4.0 · 500 cuerpos, 300 fot. | — | 6,4 / 6,6 s | 3,6 / 3,7 s (−44 %) | `scratchpad/bench.js`, 2 pasadas alternas, CPU libre |
+| ídem · 400 partículas, 300 fot. | — | 6,3 / 6,2 s | 3,8 / 3,9 s (−38 %) | ídem |
+| ídem · pila 12 cajas densidad 1000 : 0,001 | — | 247 / 285 ms | 393 / 453 ms (+0,15 s) | ídem |
+| ídem · 100 cuerpos, 600 fot. | — | 220 / 250 ms | 360 / 389 ms (+0,14 s, ≈0,23 ms/fot.: balance de energía por subpaso, M23) | ídem |
 | **P1 (abierto)** · 64×64 con ~60 cuerpos atascados | — | — | ~4,7 s/escena de media en `aleatorias` por casos así (balas en contacto lento) | batería, columna ms/escena |
 
 Los scripts de medición están en la carpeta temporal de la sesión; su contenido está descrito en el registro para rehacerlos
@@ -318,6 +322,29 @@ medio grosor); ruido de píxeles (64 islas mayores, sin motas); líneas más fin
 alfa tenue (bajo el umbral se reintenta con alfa ≥ 1); PNG con lo opaco lejos del ancla (se coloca lo visible dentro);
 púas sin área (hileras de píxeles en diagonal, sin grosor que chocar); capas tan anchas como la composición (quedan
 encajadas entre las paredes); ocupación de partículas medida con la envolvente, como el motor.
+
+### Pasada definitiva (motor `c56ada71de2998e0`, código 1.4.0) — `qa/battery/mega-final/`
+
+1 000 000 de escenas distintas (las mismas semillas que la 1.ª pasada), 7 500 repeticiones de determinismo (0 diferencias),
+0 excepciones. Se cortó una vez por reinicio del contenedor (lote 415/1000) y se reanudó desde los lotes guardados.
+**256 con fallo (0,026 %)**, frente a 344 en la 1.ª pasada:
+
+| Familia | Escenas | 1.ª pasada | Definitiva | Comunes | Nuevas | ms/escena | Tipos (definitiva) |
+|---|---|---|---|---|---|---|---|
+| `rebote` | 200 000 | 62 | **0** | 0 | 0 | 10 | — |
+| `letras` | 150 000 | 70 | 68 | 34 | 34 | 32 | penetración 61, pieza fuera del contorno 3, reposo 2, contención 2 |
+| `pngAlfa` | 150 000 | 6 | 7 | 6 | 1 | 18 | descomposición cubre el contorno 6, pieza fuera 1 |
+| `capasAE` | 100 000 | 18 | 18 | 12 | 6 | 27 | borde visible en el suelo 17, capa flotando (precomp) 1 |
+| `limites` | 170 000 | 19 | 16 | 11 | 5 | 27 | penetración 9, contención 7 |
+| `energia` | 80 000 | 4 | 5 | 3 | 2 | 68 | energía 2, penetración 3 |
+| `particulasFormas` | 80 000 | 61 | 28 | 8 | 20 | 207 | contención de partículas 28 |
+| `particulasLetras` | 40 000 | 3 | 5 | 2 | 3 | 864 | contención de partículas 5 |
+| `colchon` | 30 000 | 101 | 109 | 56 | 53 | 338 | penetración 109 |
+
+Lectura honesta: `rebote` queda resuelto del todo y las partículas bajan a menos de la mitad. En `colchon`, `letras` y
+`limites` los fallos son caóticos: cada cambio del motor arregla unas semillas y hace aparecer otras parecidas (mismo tipo,
+misma magnitud). En `colchon` la penetración mediana es 1,22× lo tolerado (antes 1,19×) y la peor baja de 6,9× a 2,6×.
+Son los casos abiertos de abajo (presión con relaciones de masa altas), no fallos nuevos.
 
 ### Casos abiertos
 

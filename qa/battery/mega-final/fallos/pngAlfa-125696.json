@@ -1,0 +1,15 @@
+{
+ "family": "pngAlfa",
+ "seed": 125696,
+ "engine": "c56ada71de2998e0",
+ "fails": [
+  {
+   "check": "descomposición cubre el contorno",
+   "expected": "cada vértice a ≤ 1.3 px de una pieza",
+   "observed": "agujeros 40×73 tipo 6/8: vértice (12.0, -13.5) a 2.24 px",
+   "frame": null
+  }
+ ],
+ "scene": null,
+ "repetir": "node tools/battery/run.js --suite mega --family pngAlfa --seed 125696"
+}

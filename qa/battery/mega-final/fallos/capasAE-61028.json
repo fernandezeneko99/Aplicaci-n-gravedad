@@ -1,0 +1,15 @@
+{
+ "family": "capasAE",
+ "seed": 61028,
+ "engine": "c56ada71de2998e0",
+ "fails": [
+  {
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.09 px",
+   "frame": null
+  }
+ ],
+ "scene": null,
+ "repetir": "node tools/battery/run.js --suite mega --family capasAE --seed 61028"
+}

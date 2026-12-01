@@ -1,0 +1,1711 @@
+{
+ "motor": "c56ada71de2998e0",
+ "fecha": "2026-12-01T05:25:52.426Z",
+ "escenasEjecutadas": 1000000,
+ "escenasDistintas": 1000000,
+ "repeticionesDeterminismo": 7500,
+ "determinismoFallido": 0,
+ "estres": 0,
+ "segundosCpu": 83678,
+ "escenasConFallo": 256,
+ "familias": {
+  "capasAE": {
+   "escenas": 100000,
+   "fallos": 18,
+   "determinismo": 0,
+   "ms": 2705549,
+   "limitador": 0,
+   "tipos": {
+    "borde visible en el suelo (forma)": 17,
+    "capa flotando (precomp)": 1
+   }
+  },
+  "colchon": {
+   "escenas": 30000,
+   "fallos": 109,
+   "determinismo": 300,
+   "ms": 10153095,
+   "limitador": 68,
+   "tipos": {
+    "penetración": 109
+   }
+  },
+  "energia": {
+   "escenas": 80000,
+   "fallos": 5,
+   "determinismo": 800,
+   "ms": 5416336,
+   "limitador": 6,
+   "tipos": {
+    "penetración": 3,
+    "energía": 2
+   }
+  },
+  "letras": {
+   "escenas": 150000,
+   "fallos": 68,
+   "determinismo": 1500,
+   "ms": 4848668,
+   "limitador": 0,
+   "tipos": {
+    "penetración": 61,
+    "pieza fuera del contorno": 3,
+    "reposo en el suelo": 2,
+    "contención": 2
+   }
+  },
+  "limites": {
+   "escenas": 170000,
+   "fallos": 16,
+   "determinismo": 1700,
+   "ms": 4661347,
+   "limitador": 0,
+   "tipos": {
+    "penetración": 9,
+    "contención": 7
+   }
+  },
+  "particulasFormas": {
+   "escenas": 80000,
+   "fallos": 28,
+   "determinismo": 800,
+   "ms": 16547045,
+   "limitador": 1211,
+   "tipos": {
+    "contención de partículas": 28
+   }
+  },
+  "particulasLetras": {
+   "escenas": 40000,
+   "fallos": 5,
+   "determinismo": 400,
+   "ms": 34571611,
+   "limitador": 483,
+   "tipos": {
+    "contención de partículas": 5
+   }
+  },
+  "pngAlfa": {
+   "escenas": 150000,
+   "fallos": 7,
+   "determinismo": 0,
+   "ms": 2719133,
+   "limitador": 947,
+   "tipos": {
+    "pieza fuera del contorno": 1,
+    "descomposición cubre el contorno": 6
+   }
+  },
+  "rebote": {
+   "escenas": 200000,
+   "fallos": 0,
+   "determinismo": 2000,
+   "ms": 2055673,
+   "limitador": 0,
+   "tipos": {}
+  }
+ },
+ "estresDetalle": [],
+ "fallos": [
+  {
+   "family": "capasAE",
+   "seed": 14705,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±4.9 px",
+   "observed": "-5.37 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 17124,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±4.9 px",
+   "observed": "-5.44 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 2636,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.33 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 21839,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "4.00 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 30804,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.57 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 39271,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.90 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 40653,
+   "check": "capa flotando (precomp)",
+   "expected": "algo a ≤ 4.6 px del suelo",
+   "observed": "-5.14 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 48581,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±4.6 px",
+   "observed": "-4.65 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 56494,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.45 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 61028,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.09 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 74998,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.12 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 77392,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.78 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 85789,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.45 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 92000,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.40 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 94751,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.40 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 97199,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±4.2 px",
+   "observed": "-4.53 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 98154,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±2.5 px",
+   "observed": "3.59 px",
+   "frame": null
+  },
+  {
+   "family": "capasAE",
+   "seed": 99081,
+   "check": "borde visible en el suelo (forma)",
+   "expected": "0 ±5.2 px",
+   "observed": "-5.20 px",
+   "frame": null
+  },
+  {
+   "family": "colchon",
+   "seed": 918,
+   "check": "penetración",
+   "expected": "≤ 5.10 px",
+   "observed": "c3↔c8 5.71 px",
+   "frame": 27
+  },
+  {
+   "family": "colchon",
+   "seed": 973,
+   "check": "penetración",
+   "expected": "≤ 6.47 px",
+   "observed": "c2↔pesado 12.17 px",
+   "frame": 22
+  },
+  {
+   "family": "colchon",
+   "seed": 1032,
+   "check": "penetración",
+   "expected": "≤ 9.07 px",
+   "observed": "c4↔pesado 9.56 px",
+   "frame": 36
+  },
+  {
+   "family": "colchon",
+   "seed": 1122,
+   "check": "penetración",
+   "expected": "≤ 9.88 px",
+   "observed": "c2↔pesado 18.14 px",
+   "frame": 34
+  },
+  {
+   "family": "colchon",
+   "seed": 1785,
+   "check": "penetración",
+   "expected": "≤ 6.24 px",
+   "observed": "c2↔pesado 8.91 px",
+   "frame": 32
+  },
+  {
+   "family": "colchon",
+   "seed": 1928,
+   "check": "penetración",
+   "expected": "≤ 7.70 px",
+   "observed": "c11↔pesado 13.64 px",
+   "frame": 21
+  },
+  {
+   "family": "colchon",
+   "seed": 1930,
+   "check": "penetración",
+   "expected": "≤ 7.15 px",
+   "observed": "c4↔c11 8.72 px",
+   "frame": 37
+  },
+  {
+   "family": "colchon",
+   "seed": 1939,
+   "check": "penetración",
+   "expected": "≤ 6.43 px",
+   "observed": "c2↔c8 7.06 px",
+   "frame": 26
+  },
+  {
+   "family": "colchon",
+   "seed": 10473,
+   "check": "penetración",
+   "expected": "≤ 6.22 px",
+   "observed": "c9↔pesado 9.12 px",
+   "frame": 26
+  },
+  {
+   "family": "colchon",
+   "seed": 10684,
+   "check": "penetración",
+   "expected": "≤ 5.80 px",
+   "observed": "c3↔c10 9.42 px",
+   "frame": 19
+  },
+  {
+   "family": "colchon",
+   "seed": 11311,
+   "check": "penetración",
+   "expected": "≤ 5.41 px",
+   "observed": "c13↔pesado 6.39 px",
+   "frame": 69
+  },
+  {
+   "family": "colchon",
+   "seed": 11333,
+   "check": "penetración",
+   "expected": "≤ 5.62 px",
+   "observed": "c2↔c8 9.98 px",
+   "frame": 22
+  },
+  {
+   "family": "colchon",
+   "seed": 11700,
+   "check": "penetración",
+   "expected": "≤ 6.36 px",
+   "observed": "c5↔pesado 7.08 px",
+   "frame": 17
+  },
+  {
+   "family": "colchon",
+   "seed": 11780,
+   "check": "penetración",
+   "expected": "≤ 7.37 px",
+   "observed": "c4↔c13 7.45 px",
+   "frame": 35
+  },
+  {
+   "family": "colchon",
+   "seed": 12119,
+   "check": "penetración",
+   "expected": "≤ 9.15 px",
+   "observed": "c2↔pesado 10.08 px",
+   "frame": 32
+  },
+  {
+   "family": "colchon",
+   "seed": 12197,
+   "check": "penetración",
+   "expected": "≤ 10.56 px",
+   "observed": "c2↔pesado 11.51 px",
+   "frame": 26
+  },
+  {
+   "family": "colchon",
+   "seed": 12538,
+   "check": "penetración",
+   "expected": "≤ 6.42 px",
+   "observed": "c1↔c12 7.96 px",
+   "frame": 32
+  },
+  {
+   "family": "colchon",
+   "seed": 13167,
+   "check": "penetración",
+   "expected": "≤ 6.22 px",
+   "observed": "c4↔pesado 6.46 px",
+   "frame": 55
+  },
+  {
+   "family": "colchon",
+   "seed": 13441,
+   "check": "penetración",
+   "expected": "≤ 6.50 px",
+   "observed": "c3↔pesado 10.64 px",
+   "frame": 34
+  },
+  {
+   "family": "colchon",
+   "seed": 13541,
+   "check": "penetración",
+   "expected": "≤ 4.76 px",
+   "observed": "c3↔pesado 5.81 px",
+   "frame": 17
+  },
+  {
+   "family": "colchon",
+   "seed": 15380,
+   "check": "penetración",
+   "expected": "≤ 4.69 px",
+   "observed": "c2↔c9 5.93 px",
+   "frame": 28
+  },
+  {
+   "family": "colchon",
+   "seed": 15554,
+   "check": "penetración",
+   "expected": "≤ 7.04 px",
+   "observed": "c13↔c21 7.50 px",
+   "frame": 30
+  },
+  {
+   "family": "colchon",
+   "seed": 15649,
+   "check": "penetración",
+   "expected": "≤ 8.71 px",
+   "observed": "c3↔c8 14.04 px",
+   "frame": 33
+  },
+  {
+   "family": "colchon",
+   "seed": 16000,
+   "check": "penetración",
+   "expected": "≤ 8.56 px",
+   "observed": "c3↔c9 10.49 px",
+   "frame": 25
+  },
+  {
+   "family": "colchon",
+   "seed": 16309,
+   "check": "penetración",
+   "expected": "≤ 3.98 px",
+   "observed": "c3↔c10 6.11 px",
+   "frame": 36
+  },
+  {
+   "family": "colchon",
+   "seed": 16673,
+   "check": "penetración",
+   "expected": "≤ 6.11 px",
+   "observed": "c2↔c9 8.39 px",
+   "frame": 23
+  },
+  {
+   "family": "colchon",
+   "seed": 16967,
+   "check": "penetración",
+   "expected": "≤ 9.05 px",
+   "observed": "c2↔c9 9.48 px",
+   "frame": 28
+  },
+  {
+   "family": "colchon",
+   "seed": 17155,
+   "check": "penetración",
+   "expected": "≤ 6.08 px",
+   "observed": "c4↔pesado 7.92 px",
+   "frame": 71
+  },
+  {
+   "family": "colchon",
+   "seed": 17335,
+   "check": "penetración",
+   "expected": "≤ 6.03 px",
+   "observed": "c7↔pesado 7.66 px",
+   "frame": 37
+  },
+  {
+   "family": "colchon",
+   "seed": 17375,
+   "check": "penetración",
+   "expected": "≤ 11.54 px",
+   "observed": "c3↔c9 13.82 px",
+   "frame": 35
+  },
+  {
+   "family": "colchon",
+   "seed": 17533,
+   "check": "penetración",
+   "expected": "≤ 5.27 px",
+   "observed": "c4↔c10 5.48 px",
+   "frame": 36
+  },
+  {
+   "family": "colchon",
+   "seed": 17898,
+   "check": "penetración",
+   "expected": "≤ 4.57 px",
+   "observed": "c4↔pesado 6.15 px",
+   "frame": 41
+  },
+  {
+   "family": "colchon",
+   "seed": 18037,
+   "check": "penetración",
+   "expected": "≤ 7.21 px",
+   "observed": "c3↔pesado 11.01 px",
+   "frame": 74
+  },
+  {
+   "family": "colchon",
+   "seed": 18318,
+   "check": "penetración",
+   "expected": "≤ 6.61 px",
+   "observed": "c3↔c9 8.17 px",
+   "frame": 25
+  },
+  {
+   "family": "colchon",
+   "seed": 18917,
+   "check": "penetración",
+   "expected": "≤ 6.25 px",
+   "observed": "c4↔pesado 6.98 px",
+   "frame": 34
+  },
+  {
+   "family": "colchon",
+   "seed": 19134,
+   "check": "penetración",
+   "expected": "≤ 7.35 px",
+   "observed": "c3↔c10 9.23 px",
+   "frame": 19
+  },
+  {
+   "family": "colchon",
+   "seed": 19332,
+   "check": "penetración",
+   "expected": "≤ 7.62 px",
+   "observed": "c9↔pesado 8.31 px",
+   "frame": 37
+  },
+  {
+   "family": "colchon",
+   "seed": 2250,
+   "check": "penetración",
+   "expected": "≤ 5.01 px",
+   "observed": "c0↔c5 5.70 px",
+   "frame": 22
+  },
+  {
+   "family": "colchon",
+   "seed": 2318,
+   "check": "penetración",
+   "expected": "≤ 4.77 px",
+   "observed": "c2↔c7 5.78 px",
+   "frame": 35
+  },
+  {
+   "family": "colchon",
+   "seed": 2528,
+   "check": "penetración",
+   "expected": "≤ 3.85 px",
+   "observed": "c3↔pesado 4.07 px",
+   "frame": 62
+  },
+  {
+   "family": "colchon",
+   "seed": 2875,
+   "check": "penetración",
+   "expected": "≤ 6.36 px",
+   "observed": "c4↔c11 7.27 px",
+   "frame": 27
+  },
+  {
+   "family": "colchon",
+   "seed": 20401,
+   "check": "penetración",
+   "expected": "≤ 5.88 px",
+   "observed": "c2↔c8 7.44 px",
+   "frame": 41
+  },
+  {
+   "family": "colchon",
+   "seed": 20808,
+   "check": "penetración",
+   "expected": "≤ 6.30 px",
+   "observed": "c1↔pesado 8.61 px",
+   "frame": 26
+  },
+  {
+   "family": "colchon",
+   "seed": 21278,
+   "check": "penetración",
+   "expected": "≤ 5.02 px",
+   "observed": "c1↔pesado 6.52 px",
+   "frame": 53
+  },
+  {
+   "family": "colchon",
+   "seed": 21335,
+   "check": "penetración",
+   "expected": "≤ 6.78 px",
+   "observed": "c4↔pesado 9.03 px",
+   "frame": 29
+  },
+  {
+   "family": "colchon",
+   "seed": 21410,
+   "check": "penetración",
+   "expected": "≤ 5.11 px",
+   "observed": "c9↔pesado 5.45 px",
+   "frame": 32
+  },
+  {
+   "family": "colchon",
+   "seed": 21737,
+   "check": "penetración",
+   "expected": "≤ 6.67 px",
+   "observed": "c4↔c11 7.81 px",
+   "frame": 21
+  },
+  {
+   "family": "colchon",
+   "seed": 21868,
+   "check": "penetración",
+   "expected": "≤ 5.68 px",
+   "observed": "c5↔pesado 7.89 px",
+   "frame": 27
+  },
+  {
+   "family": "colchon",
+   "seed": 22241,
+   "check": "penetración",
+   "expected": "≤ 4.73 px",
+   "observed": "c4↔pesado 6.56 px",
+   "frame": 23
+  },
+  {
+   "family": "colchon",
+   "seed": 22550,
+   "check": "penetración",
+   "expected": "≤ 6.34 px",
+   "observed": "c1↔pesado 6.96 px",
+   "frame": 26
+  },
+  {
+   "family": "colchon",
+   "seed": 22779,
+   "check": "penetración",
+   "expected": "≤ 9.77 px",
+   "observed": "c1↔c7 11.07 px",
+   "frame": 29
+  },
+  {
+   "family": "colchon",
+   "seed": 23026,
+   "check": "penetración",
+   "expected": "≤ 7.24 px",
+   "observed": "c1↔pesado 11.00 px",
+   "frame": 26
+  },
+  {
+   "family": "colchon",
+   "seed": 23286,
+   "check": "penetración",
+   "expected": "≤ 5.70 px",
+   "observed": "c6↔c13 7.42 px",
+   "frame": 23
+  },
+  {
+   "family": "colchon",
+   "seed": 23736,
+   "check": "penetración",
+   "expected": "≤ 9.75 px",
+   "observed": "c2↔c7 10.60 px",
+   "frame": 37
+  },
+  {
+   "family": "colchon",
+   "seed": 23932,
+   "check": "penetración",
+   "expected": "≤ 6.27 px",
+   "observed": "c2↔pesado 8.29 px",
+   "frame": 24
+  },
+  {
+   "family": "colchon",
+   "seed": 23974,
+   "check": "penetración",
+   "expected": "≤ 6.01 px",
+   "observed": "c2↔c7 6.10 px",
+   "frame": 23
+  },
+  {
+   "family": "colchon",
+   "seed": 24061,
+   "check": "penetración",
+   "expected": "≤ 8.38 px",
+   "observed": "c2↔pesado 11.93 px",
+   "frame": 25
+  },
+  {
+   "family": "colchon",
+   "seed": 24075,
+   "check": "penetración",
+   "expected": "≤ 6.05 px",
+   "observed": "c2↔c9 13.24 px",
+   "frame": 33
+  },
+  {
+   "family": "colchon",
+   "seed": 24517,
+   "check": "penetración",
+   "expected": "≤ 5.12 px",
+   "observed": "c9↔pesado 7.77 px",
+   "frame": 35
+  },
+  {
+   "family": "colchon",
+   "seed": 24705,
+   "check": "penetración",
+   "expected": "≤ 6.45 px",
+   "observed": "c2↔c7 7.23 px",
+   "frame": 32
+  },
+  {
+   "family": "colchon",
+   "seed": 24822,
+   "check": "penetración",
+   "expected": "≤ 5.61 px",
+   "observed": "c3↔c9 5.64 px",
+   "frame": 22
+  },
+  {
+   "family": "colchon",
+   "seed": 24890,
+   "check": "penetración",
+   "expected": "≤ 5.82 px",
+   "observed": "c1↔c5 7.20 px",
+   "frame": 22
+  },
+  {
+   "family": "colchon",
+   "seed": 24920,
+   "check": "penetración",
+   "expected": "≤ 5.77 px",
+   "observed": "c4↔c12 6.05 px",
+   "frame": 23
+  },
+  {
+   "family": "colchon",
+   "seed": 25538,
+   "check": "penetración",
+   "expected": "≤ 12.36 px",
+   "observed": "c2↔pesado 18.70 px",
+   "frame": 34
+  },
+  {
+   "family": "colchon",
+   "seed": 25572,
+   "check": "penetración",
+   "expected": "≤ 4.65 px",
+   "observed": "c2↔c8 4.67 px",
+   "frame": 29
+  },
+  {
+   "family": "colchon",
+   "seed": 25944,
+   "check": "penetración",
+   "expected": "≤ 4.10 px",
+   "observed": "c3↔pesado 7.50 px",
+   "frame": 36
+  },
+  {
+   "family": "colchon",
+   "seed": 25998,
+   "check": "penetración",
+   "expected": "≤ 5.91 px",
+   "observed": "c5↔pesado 8.55 px",
+   "frame": 36
+  },
+  {
+   "family": "colchon",
+   "seed": 26139,
+   "check": "penetración",
+   "expected": "≤ 10.65 px",
+   "observed": "c1↔pesado 10.80 px",
+   "frame": 23
+  },
+  {
+   "family": "colchon",
+   "seed": 26165,
+   "check": "penetración",
+   "expected": "≤ 6.20 px",
+   "observed": "c5↔c14 7.23 px",
+   "frame": 35
+  },
+  {
+   "family": "colchon",
+   "seed": 26240,
+   "check": "penetración",
+   "expected": "≤ 6.53 px",
+   "observed": "c15↔c25 16.95 px",
+   "frame": 31
+  },
+  {
+   "family": "colchon",
+   "seed": 26256,
+   "check": "penetración",
+   "expected": "≤ 6.63 px",
+   "observed": "c2↔pesado 15.44 px",
+   "frame": 20
+  },
+  {
+   "family": "colchon",
+   "seed": 26396,
+   "check": "penetración",
+   "expected": "≤ 6.59 px",
+   "observed": "c3↔c9 8.22 px",
+   "frame": 25
+  },
+  {
+   "family": "colchon",
+   "seed": 26530,
+   "check": "penetración",
+   "expected": "≤ 6.97 px",
+   "observed": "c1↔pesado 12.37 px",
+   "frame": 24
+  },
+  {
+   "family": "colchon",
+   "seed": 26558,
+   "check": "penetración",
+   "expected": "≤ 5.77 px",
+   "observed": "c1↔c6 15.19 px",
+   "frame": 17
+  },
+  {
+   "family": "colchon",
+   "seed": 27362,
+   "check": "penetración",
+   "expected": "≤ 5.77 px",
+   "observed": "c8↔pesado 6.89 px",
+   "frame": 74
+  },
+  {
+   "family": "colchon",
+   "seed": 27636,
+   "check": "penetración",
+   "expected": "≤ 6.39 px",
+   "observed": "c22↔pesado 7.06 px",
+   "frame": 26
+  },
+  {
+   "family": "colchon",
+   "seed": 27770,
+   "check": "penetración",
+   "expected": "≤ 6.48 px",
+   "observed": "c9↔pesado 7.06 px",
+   "frame": 31
+  },
+  {
+   "family": "colchon",
+   "seed": 28043,
+   "check": "penetración",
+   "expected": "≤ 4.74 px",
+   "observed": "c3↔c9 5.66 px",
+   "frame": 34
+  },
+  {
+   "family": "colchon",
+   "seed": 28192,
+   "check": "penetración",
+   "expected": "≤ 7.29 px",
+   "observed": "c3↔c9 10.56 px",
+   "frame": 25
+  },
+  {
+   "family": "colchon",
+   "seed": 28817,
+   "check": "penetración",
+   "expected": "≤ 7.65 px",
+   "observed": "c2↔c8 8.27 px",
+   "frame": 24
+  },
+  {
+   "family": "colchon",
+   "seed": 29254,
+   "check": "penetración",
+   "expected": "≤ 7.48 px",
+   "observed": "c2↔pesado 7.50 px",
+   "frame": 29
+  },
+  {
+   "family": "colchon",
+   "seed": 29460,
+   "check": "penetración",
+   "expected": "≤ 10.91 px",
+   "observed": "c1↔pesado 14.13 px",
+   "frame": 34
+  },
+  {
+   "family": "colchon",
+   "seed": 29627,
+   "check": "penetración",
+   "expected": "≤ 6.05 px",
+   "observed": "c3↔c9 6.76 px",
+   "frame": 24
+  },
+  {
+   "family": "colchon",
+   "seed": 29646,
+   "check": "penetración",
+   "expected": "≤ 6.83 px",
+   "observed": "c4↔c11 7.72 px",
+   "frame": 25
+  },
+  {
+   "family": "colchon",
+   "seed": 3762,
+   "check": "penetración",
+   "expected": "≤ 5.56 px",
+   "observed": "c2↔pesado 6.07 px",
+   "frame": 29
+  },
+  {
+   "family": "colchon",
+   "seed": 3934,
+   "check": "penetración",
+   "expected": "≤ 3.61 px",
+   "observed": "c22↔pesado 5.65 px",
+   "frame": 22
+  },
+  {
+   "family": "colchon",
+   "seed": 4032,
+   "check": "penetración",
+   "expected": "≤ 4.63 px",
+   "observed": "c2↔pesado 7.05 px",
+   "frame": 23
+  },
+  {
+   "family": "colchon",
+   "seed": 4194,
+   "check": "penetración",
+   "expected": "≤ 6.11 px",
+   "observed": "c2↔c8 7.34 px",
+   "frame": 33
+  },
+  {
+   "family": "colchon",
+   "seed": 4765,
+   "check": "penetración",
+   "expected": "≤ 7.84 px",
+   "observed": "c3↔c10 9.41 px",
+   "frame": 19
+  },
+  {
+   "family": "colchon",
+   "seed": 5006,
+   "check": "penetración",
+   "expected": "≤ 5.86 px",
+   "observed": "c2↔pesado 7.02 px",
+   "frame": 17
+  },
+  {
+   "family": "colchon",
+   "seed": 5105,
+   "check": "penetración",
+   "expected": "≤ 4.50 px",
+   "observed": "c7↔pesado 4.72 px",
+   "frame": 27
+  },
+  {
+   "family": "colchon",
+   "seed": 5443,
+   "check": "penetración",
+   "expected": "≤ 7.90 px",
+   "observed": "c15↔pesado 9.02 px",
+   "frame": 36
+  },
+  {
+   "family": "colchon",
+   "seed": 5469,
+   "check": "penetración",
+   "expected": "≤ 7.50 px",
+   "observed": "c2↔c9 9.83 px",
+   "frame": 20
+  },
+  {
+   "family": "colchon",
+   "seed": 5528,
+   "check": "penetración",
+   "expected": "≤ 5.48 px",
+   "observed": "c14↔c33 6.26 px",
+   "frame": 42
+  },
+  {
+   "family": "colchon",
+   "seed": 5781,
+   "check": "penetración",
+   "expected": "≤ 5.39 px",
+   "observed": "c3↔c9 6.07 px",
+   "frame": 27
+  },
+  {
+   "family": "colchon",
+   "seed": 6101,
+   "check": "penetración",
+   "expected": "≤ 7.45 px",
+   "observed": "c3↔pesado 9.61 px",
+   "frame": 35
+  },
+  {
+   "family": "colchon",
+   "seed": 6721,
+   "check": "penetración",
+   "expected": "≤ 5.56 px",
+   "observed": "c10↔pesado 9.25 px",
+   "frame": 65
+  },
+  {
+   "family": "colchon",
+   "seed": 6746,
+   "check": "penetración",
+   "expected": "≤ 6.47 px",
+   "observed": "c2↔pesado 6.83 px",
+   "frame": 20
+  },
+  {
+   "family": "colchon",
+   "seed": 7388,
+   "check": "penetración",
+   "expected": "≤ 6.24 px",
+   "observed": "c3↔c9 11.28 px",
+   "frame": 19
+  },
+  {
+   "family": "colchon",
+   "seed": 8236,
+   "check": "penetración",
+   "expected": "≤ 5.29 px",
+   "observed": "c2↔pesado 9.71 px",
+   "frame": 19
+  },
+  {
+   "family": "colchon",
+   "seed": 8479,
+   "check": "penetración",
+   "expected": "≤ 4.83 px",
+   "observed": "c1↔c6 4.98 px",
+   "frame": 31
+  },
+  {
+   "family": "colchon",
+   "seed": 8745,
+   "check": "penetración",
+   "expected": "≤ 8.96 px",
+   "observed": "c2↔pesado 13.56 px",
+   "frame": 23
+  },
+  {
+   "family": "colchon",
+   "seed": 8787,
+   "check": "penetración",
+   "expected": "≤ 9.16 px",
+   "observed": "c4↔c13 10.58 px",
+   "frame": 26
+  },
+  {
+   "family": "colchon",
+   "seed": 8987,
+   "check": "penetración",
+   "expected": "≤ 8.63 px",
+   "observed": "c2↔pesado 10.75 px",
+   "frame": 26
+  },
+  {
+   "family": "colchon",
+   "seed": 9205,
+   "check": "penetración",
+   "expected": "≤ 6.21 px",
+   "observed": "c3↔c9 6.39 px",
+   "frame": 30
+  },
+  {
+   "family": "colchon",
+   "seed": 9386,
+   "check": "penetración",
+   "expected": "≤ 5.50 px",
+   "observed": "c2↔c8 8.64 px",
+   "frame": 25
+  },
+  {
+   "family": "colchon",
+   "seed": 9517,
+   "check": "penetración",
+   "expected": "≤ 8.88 px",
+   "observed": "c2↔pesado 15.31 px",
+   "frame": 29
+  },
+  {
+   "family": "colchon",
+   "seed": 9659,
+   "check": "penetración",
+   "expected": "≤ 6.10 px",
+   "observed": "c2↔c8 6.42 px",
+   "frame": 17
+  },
+  {
+   "family": "colchon",
+   "seed": 9754,
+   "check": "penetración",
+   "expected": "≤ 7.38 px",
+   "observed": "c2↔c8 8.88 px",
+   "frame": 36
+  },
+  {
+   "family": "energia",
+   "seed": 15053,
+   "check": "penetración",
+   "expected": "≤ 7.27 px",
+   "observed": "e0↔e4 7.85 px",
+   "frame": 20
+  },
+  {
+   "family": "energia",
+   "seed": 45342,
+   "check": "penetración",
+   "expected": "≤ 6.12 px",
+   "observed": "e0↔e4 7.39 px",
+   "frame": 10
+  },
+  {
+   "family": "energia",
+   "seed": 46158,
+   "check": "penetración",
+   "expected": "≤ 11.81 px",
+   "observed": "e1↔e3 14.92 px",
+   "frame": 11
+  },
+  {
+   "family": "energia",
+   "seed": 66552,
+   "check": "energía",
+   "expected": "≤ inicial ×1,1 (1.554e+9)",
+   "observed": "1.882e+9 (×1.211)",
+   "frame": 4
+  },
+  {
+   "family": "energia",
+   "seed": 7737,
+   "check": "energía",
+   "expected": "≤ inicial ×1,1 (3.090e+10)",
+   "observed": "4.142e+10 (×1.340)",
+   "frame": 5
+  },
+  {
+   "family": "letras",
+   "seed": 10309,
+   "check": "penetración",
+   "expected": "≤ 2.18 px",
+   "observed": "L1↔L2 2.45 px",
+   "frame": 43
+  },
+  {
+   "family": "letras",
+   "seed": 105526,
+   "check": "penetración",
+   "expected": "≤ 2.44 px",
+   "observed": "L3↔L4 2.53 px",
+   "frame": 24
+  },
+  {
+   "family": "letras",
+   "seed": 107844,
+   "check": "penetración",
+   "expected": "≤ 2.57 px",
+   "observed": "L2↔L3 4.00 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 109781,
+   "check": "penetración",
+   "expected": "≤ 2.66 px",
+   "observed": "L0↔L1 4.90 px",
+   "frame": 24
+  },
+  {
+   "family": "letras",
+   "seed": 111611,
+   "check": "penetración",
+   "expected": "≤ 3.08 px",
+   "observed": "L1↔L2 6.77 px",
+   "frame": 107
+  },
+  {
+   "family": "letras",
+   "seed": 115361,
+   "check": "penetración",
+   "expected": "≤ 2.10 px",
+   "observed": "L1↔L2 3.43 px",
+   "frame": 107
+  },
+  {
+   "family": "letras",
+   "seed": 117322,
+   "check": "penetración",
+   "expected": "≤ 3.37 px",
+   "observed": "L2↔L4 3.41 px",
+   "frame": 89
+  },
+  {
+   "family": "letras",
+   "seed": 117773,
+   "check": "penetración",
+   "expected": "≤ 2.10 px",
+   "observed": "L3↔L4 2.90 px",
+   "frame": 94
+  },
+  {
+   "family": "letras",
+   "seed": 124122,
+   "check": "penetración",
+   "expected": "≤ 3.60 px",
+   "observed": "L0↔L1 5.76 px",
+   "frame": 47
+  },
+  {
+   "family": "letras",
+   "seed": 128366,
+   "check": "penetración",
+   "expected": "≤ 2.43 px",
+   "observed": "L3↔L4 3.26 px",
+   "frame": 183
+  },
+  {
+   "family": "letras",
+   "seed": 129052,
+   "check": "penetración",
+   "expected": "≤ 2.08 px",
+   "observed": "L0↔L1 2.27 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 129567,
+   "check": "penetración",
+   "expected": "≤ 2.17 px",
+   "observed": "L0↔L3 2.25 px",
+   "frame": 212
+  },
+  {
+   "family": "letras",
+   "seed": 130681,
+   "check": "penetración",
+   "expected": "≤ 2.18 px",
+   "observed": "L2↔L3 3.37 px",
+   "frame": 108
+  },
+  {
+   "family": "letras",
+   "seed": 130820,
+   "check": "penetración",
+   "expected": "≤ 2.11 px",
+   "observed": "L2↔L3 2.74 px",
+   "frame": 36
+  },
+  {
+   "family": "letras",
+   "seed": 132851,
+   "check": "penetración",
+   "expected": "≤ 2.18 px",
+   "observed": "L1↔L2 3.61 px",
+   "frame": 92
+  },
+  {
+   "family": "letras",
+   "seed": 134595,
+   "check": "penetración",
+   "expected": "≤ 2.13 px",
+   "observed": "L2↔L3 2.37 px",
+   "frame": 53
+  },
+  {
+   "family": "letras",
+   "seed": 137166,
+   "check": "pieza fuera del contorno",
+   "expected": "centro de cada pieza dentro del contorno",
+   "observed": "inter-thin «M»: (0.4, 1.4)",
+   "frame": null
+  },
+  {
+   "family": "letras",
+   "seed": 138345,
+   "check": "penetración",
+   "expected": "≤ 2.27 px",
+   "observed": "L2↔L3 2.79 px",
+   "frame": 90
+  },
+  {
+   "family": "letras",
+   "seed": 142667,
+   "check": "penetración",
+   "expected": "≤ 2.23 px",
+   "observed": "L2↔L3 2.63 px",
+   "frame": 187
+  },
+  {
+   "family": "letras",
+   "seed": 148523,
+   "check": "penetración",
+   "expected": "≤ 2.23 px",
+   "observed": "L0↔L1 4.94 px",
+   "frame": 108
+  },
+  {
+   "family": "letras",
+   "seed": 17377,
+   "check": "penetración",
+   "expected": "≤ 2.16 px",
+   "observed": "L3↔L4 3.57 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 18245,
+   "check": "penetración",
+   "expected": "≤ 3.14 px",
+   "observed": "L2↔L4 3.47 px",
+   "frame": 21
+  },
+  {
+   "family": "letras",
+   "seed": 21397,
+   "check": "penetración",
+   "expected": "≤ 2.55 px",
+   "observed": "L3↔L4 2.98 px",
+   "frame": 90
+  },
+  {
+   "family": "letras",
+   "seed": 22089,
+   "check": "penetración",
+   "expected": "≤ 2.15 px",
+   "observed": "L0↔L1 3.33 px",
+   "frame": 107
+  },
+  {
+   "family": "letras",
+   "seed": 22665,
+   "check": "penetración",
+   "expected": "≤ 2.82 px",
+   "observed": "L0↔L2 3.92 px",
+   "frame": 88
+  },
+  {
+   "family": "letras",
+   "seed": 22960,
+   "check": "penetración",
+   "expected": "≤ 2.66 px",
+   "observed": "L2↔L3 4.75 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 26345,
+   "check": "penetración",
+   "expected": "≤ 2.17 px",
+   "observed": "L0↔L1 4.39 px",
+   "frame": 137
+  },
+  {
+   "family": "letras",
+   "seed": 30189,
+   "check": "penetración",
+   "expected": "≤ 2.10 px",
+   "observed": "L3↔L4 2.26 px",
+   "frame": 175
+  },
+  {
+   "family": "letras",
+   "seed": 30962,
+   "check": "penetración",
+   "expected": "≤ 2.13 px",
+   "observed": "L1↔L2 2.68 px",
+   "frame": 106
+  },
+  {
+   "family": "letras",
+   "seed": 33544,
+   "check": "penetración",
+   "expected": "≤ 2.26 px",
+   "observed": "L2↔L3 3.25 px",
+   "frame": 120
+  },
+  {
+   "family": "letras",
+   "seed": 33857,
+   "check": "penetración",
+   "expected": "≤ 2.71 px",
+   "observed": "L0↔L1 4.32 px",
+   "frame": 90
+  },
+  {
+   "family": "letras",
+   "seed": 38405,
+   "check": "penetración",
+   "expected": "≤ 2.20 px",
+   "observed": "L1↔L2 2.60 px",
+   "frame": 47
+  },
+  {
+   "family": "letras",
+   "seed": 38616,
+   "check": "penetración",
+   "expected": "≤ 2.50 px",
+   "observed": "L0↔L2 4.91 px",
+   "frame": 21
+  },
+  {
+   "family": "letras",
+   "seed": 38981,
+   "check": "penetración",
+   "expected": "≤ 2.13 px",
+   "observed": "L0↔L1 2.14 px",
+   "frame": 92
+  },
+  {
+   "family": "letras",
+   "seed": 39031,
+   "check": "penetración",
+   "expected": "≤ 3.65 px",
+   "observed": "L0↔L1 4.17 px",
+   "frame": 47
+  },
+  {
+   "family": "letras",
+   "seed": 39594,
+   "check": "reposo en el suelo",
+   "expected": "borde visible a 0 ±2.77 px",
+   "observed": "11.48 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 4992,
+   "check": "penetración",
+   "expected": "≤ 2.28 px",
+   "observed": "L0↔L1 3.38 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 41469,
+   "check": "penetración",
+   "expected": "≤ 3.08 px",
+   "observed": "L1↔L2 4.04 px",
+   "frame": 106
+  },
+  {
+   "family": "letras",
+   "seed": 45469,
+   "check": "penetración",
+   "expected": "≤ 2.57 px",
+   "observed": "L3↔L4 2.68 px",
+   "frame": 94
+  },
+  {
+   "family": "letras",
+   "seed": 45650,
+   "check": "penetración",
+   "expected": "≤ 2.20 px",
+   "observed": "L1↔L2 2.32 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 46171,
+   "check": "penetración",
+   "expected": "≤ 2.45 px",
+   "observed": "L0↔L1 2.75 px",
+   "frame": 110
+  },
+  {
+   "family": "letras",
+   "seed": 48715,
+   "check": "contención",
+   "expected": "dentro de la composición (±2 px)",
+   "observed": "L3 sale 3.38 px",
+   "frame": 12
+  },
+  {
+   "family": "letras",
+   "seed": 50966,
+   "check": "penetración",
+   "expected": "≤ 2.34 px",
+   "observed": "L2↔L3 4.60 px",
+   "frame": 104
+  },
+  {
+   "family": "letras",
+   "seed": 53099,
+   "check": "pieza fuera del contorno",
+   "expected": "centro de cada pieza dentro del contorno",
+   "observed": "inter-thin «M»: (0.5, 1.5)",
+   "frame": null
+  },
+  {
+   "family": "letras",
+   "seed": 56857,
+   "check": "penetración",
+   "expected": "≤ 2.43 px",
+   "observed": "L2↔L3 4.45 px",
+   "frame": 53
+  },
+  {
+   "family": "letras",
+   "seed": 57220,
+   "check": "penetración",
+   "expected": "≤ 2.33 px",
+   "observed": "L4↔L5 2.51 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 6122,
+   "check": "penetración",
+   "expected": "≤ 2.96 px",
+   "observed": "L1↔L2 4.79 px",
+   "frame": 110
+  },
+  {
+   "family": "letras",
+   "seed": 60332,
+   "check": "penetración",
+   "expected": "≤ 2.82 px",
+   "observed": "L0↔L1 2.85 px",
+   "frame": 108
+  },
+  {
+   "family": "letras",
+   "seed": 61401,
+   "check": "penetración",
+   "expected": "≤ 2.15 px",
+   "observed": "L4↔L5 2.77 px",
+   "frame": 88
+  },
+  {
+   "family": "letras",
+   "seed": 62901,
+   "check": "penetración",
+   "expected": "≤ 2.47 px",
+   "observed": "L3↔L5 2.73 px",
+   "frame": 56
+  },
+  {
+   "family": "letras",
+   "seed": 68775,
+   "check": "penetración",
+   "expected": "≤ 2.15 px",
+   "observed": "L2↔L3 2.42 px",
+   "frame": 187
+  },
+  {
+   "family": "letras",
+   "seed": 69927,
+   "check": "pieza fuera del contorno",
+   "expected": "centro de cada pieza dentro del contorno",
+   "observed": "inter-thin «M»: (0.5, 1.5)",
+   "frame": null
+  },
+  {
+   "family": "letras",
+   "seed": 7227,
+   "check": "penetración",
+   "expected": "≤ 2.52 px",
+   "observed": "L2↔L3 2.60 px",
+   "frame": 48
+  },
+  {
+   "family": "letras",
+   "seed": 70466,
+   "check": "penetración",
+   "expected": "≤ 2.16 px",
+   "observed": "L0↔L1 2.34 px",
+   "frame": 218
+  },
+  {
+   "family": "letras",
+   "seed": 71096,
+   "check": "penetración",
+   "expected": "≤ 2.62 px",
+   "observed": "L4↔L5 2.68 px",
+   "frame": 86
+  },
+  {
+   "family": "letras",
+   "seed": 72184,
+   "check": "contención",
+   "expected": "dentro de la composición (±2 px)",
+   "observed": "L4 sale 2.22 px",
+   "frame": 10
+  },
+  {
+   "family": "letras",
+   "seed": 72565,
+   "check": "penetración",
+   "expected": "≤ 3.28 px",
+   "observed": "L3↔L4 4.11 px",
+   "frame": 28
+  },
+  {
+   "family": "letras",
+   "seed": 75479,
+   "check": "penetración",
+   "expected": "≤ 2.26 px",
+   "observed": "L1↔L3 2.96 px",
+   "frame": 215
+  },
+  {
+   "family": "letras",
+   "seed": 75841,
+   "check": "penetración",
+   "expected": "≤ 2.35 px",
+   "observed": "L1↔L2 2.38 px",
+   "frame": 112
+  },
+  {
+   "family": "letras",
+   "seed": 8941,
+   "check": "penetración",
+   "expected": "≤ 2.17 px",
+   "observed": "L0↔L1 5.07 px",
+   "frame": 44
+  },
+  {
+   "family": "letras",
+   "seed": 80868,
+   "check": "penetración",
+   "expected": "≤ 2.65 px",
+   "observed": "L0↔L1 3.00 px",
+   "frame": 109
+  },
+  {
+   "family": "letras",
+   "seed": 81783,
+   "check": "penetración",
+   "expected": "≤ 2.14 px",
+   "observed": "L0↔L1 4.03 px",
+   "frame": 85
+  },
+  {
+   "family": "letras",
+   "seed": 84766,
+   "check": "penetración",
+   "expected": "≤ 2.50 px",
+   "observed": "L1↔L2 3.28 px",
+   "frame": 131
+  },
+  {
+   "family": "letras",
+   "seed": 85096,
+   "check": "penetración",
+   "expected": "≤ 2.16 px",
+   "observed": "L3↔L4 2.34 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 87206,
+   "check": "penetración",
+   "expected": "≤ 2.38 px",
+   "observed": "L1↔L2 3.12 px",
+   "frame": 219
+  },
+  {
+   "family": "letras",
+   "seed": 92280,
+   "check": "penetración",
+   "expected": "≤ 2.34 px",
+   "observed": "L3↔L4 2.92 px",
+   "frame": 44
+  },
+  {
+   "family": "letras",
+   "seed": 99515,
+   "check": "penetración",
+   "expected": "≤ 2.93 px",
+   "observed": "L0↔L1 4.84 px",
+   "frame": 45
+  },
+  {
+   "family": "letras",
+   "seed": 99597,
+   "check": "reposo en el suelo",
+   "expected": "borde visible a 0 ±1.84 px",
+   "observed": "4.26 px",
+   "frame": 219
+  }
+ ]
+}
