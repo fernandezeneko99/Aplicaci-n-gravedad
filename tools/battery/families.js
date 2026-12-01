@@ -233,7 +233,8 @@ families.duplicados = { count: 500, make(seed) {
   const scene = { fps, frames: r.int(30, 120), width: 1920, height: 1080, world: { gravity: r.range(300, 2000), floor: true, quality }, bodies };
   return { scene, check(res) {
     const Sim = require('../../src/engine/sim.js');
-    const solo = Sim.run(Object.assign({}, scene, { bodies: [bodies[0]] }));
+    // La referencia conserva el obstáculo: la calidad (subpasos) depende de la escena entera, no de las copias.
+    const solo = Sim.run(Object.assign({}, scene, { bodies: bodies.filter((b) => !/^copia/.test(b.id)) }));
     // La identidad se compara hasta que el original y alguna copia se acercan a menos de 2 px (después pueden chocar).
     const ps = pieces(shape); let touch = scene.frames;
     // Margen: 2 px más lo que ambos avanzan hasta el fotograma siguiente (pueden chocar entre dos fotogramas).

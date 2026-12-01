@@ -1,19 +1,19 @@
 {
- "motor": "61387e9395da335f",
- "fecha": "2026-11-25T17:52:48.908Z",
+ "motor": "c5a16d63f1237bde",
+ "fecha": "2026-12-01T05:54:26.158Z",
  "escenasEjecutadas": 12700,
  "escenasDistintas": 12700,
  "repeticionesDeterminismo": 1270,
  "determinismoFallido": 0,
  "estres": 12,
- "segundosCpu": 9762,
- "escenasConFallo": 0,
+ "segundosCpu": 1982,
+ "escenasConFallo": 3,
  "familias": {
   "caida": {
    "escenas": 800,
    "fallos": 0,
    "determinismo": 80,
-   "ms": 979,
+   "ms": 2073,
    "limitador": 0,
    "tipos": {}
   },
@@ -21,7 +21,7 @@
    "escenas": 700,
    "fallos": 0,
    "determinismo": 70,
-   "ms": 343,
+   "ms": 699,
    "limitador": 0,
    "tipos": {}
   },
@@ -29,39 +29,43 @@
    "escenas": 900,
    "fallos": 0,
    "determinismo": 90,
-   "ms": 6260,
+   "ms": 11456,
    "limitador": 0,
    "tipos": {}
   },
   "contencion": {
    "escenas": 800,
-   "fallos": 0,
+   "fallos": 1,
    "determinismo": 80,
-   "ms": 150956,
-   "limitador": 5,
-   "tipos": {}
+   "ms": 298927,
+   "limitador": 2,
+   "tipos": {
+    "penetración": 1
+   }
   },
   "paredFina": {
    "escenas": 800,
    "fallos": 0,
    "determinismo": 80,
-   "ms": 553,
+   "ms": 1661,
    "limitador": 0,
    "tipos": {}
   },
   "anillo": {
    "escenas": 700,
-   "fallos": 0,
+   "fallos": 1,
    "determinismo": 70,
-   "ms": 51591,
-   "limitador": 146,
-   "tipos": {}
+   "ms": 74712,
+   "limitador": 0,
+   "tipos": {
+    "anillo cerrado": 1
+   }
   },
   "fuerzas": {
    "escenas": 700,
    "fallos": 0,
    "determinismo": 70,
-   "ms": 387,
+   "ms": 1352,
    "limitador": 0,
    "tipos": {}
   },
@@ -69,15 +73,15 @@
    "escenas": 700,
    "fallos": 0,
    "determinismo": 70,
-   "ms": 18194,
-   "limitador": 1,
+   "ms": 41659,
+   "limitador": 0,
    "tipos": {}
   },
   "uniones": {
    "escenas": 600,
    "fallos": 0,
    "determinismo": 60,
-   "ms": 1574,
+   "ms": 7087,
    "limitador": 0,
    "tipos": {}
   },
@@ -85,7 +89,7 @@
    "escenas": 600,
    "fallos": 0,
    "determinismo": 60,
-   "ms": 49723,
+   "ms": 93697,
    "limitador": 0,
    "tipos": {}
   },
@@ -93,7 +97,7 @@
    "escenas": 600,
    "fallos": 0,
    "determinismo": 60,
-   "ms": 7162,
+   "ms": 30177,
    "limitador": 0,
    "tipos": {}
   },
@@ -101,23 +105,25 @@
    "escenas": 500,
    "fallos": 0,
    "determinismo": 50,
-   "ms": 4898,
+   "ms": 14653,
    "limitador": 15,
    "tipos": {}
   },
   "duplicados": {
    "escenas": 500,
-   "fallos": 0,
+   "fallos": 1,
    "determinismo": 50,
-   "ms": 6813,
+   "ms": 14670,
    "limitador": 0,
-   "tipos": {}
+   "tipos": {
+    "penetración": 1
+   }
   },
   "rejilla": {
    "escenas": 1800,
    "fallos": 0,
    "determinismo": 180,
-   "ms": 5626,
+   "ms": 10580,
    "limitador": 0,
    "tipos": {}
   },
@@ -125,72 +131,97 @@
    "escenas": 2000,
    "fallos": 0,
    "determinismo": 200,
-   "ms": 9456507,
-   "limitador": 288,
+   "ms": 1378801,
+   "limitador": 251,
    "tipos": {}
   }
  },
  "estresDetalle": [
   {
    "escena": "300 cuerpos",
-   "ms": 2250,
+   "ms": 3171,
    "fallos": 0
   },
   {
    "escena": "600 cuerpos",
-   "ms": 6059,
+   "ms": 8087,
    "fallos": 0
   },
   {
    "escena": "1000 cuerpos",
-   "ms": 13908,
+   "ms": 18051,
    "fallos": 0
   },
   {
    "escena": "1500 partículas",
-   "ms": 41249,
+   "ms": 32017,
    "fallos": 0
   },
   {
    "escena": "gravedad 100000",
-   "ms": 3381,
+   "ms": 6030,
    "fallos": 0
   },
   {
    "escena": "gravedad negativa -100000",
-   "ms": 225,
+   "ms": 188,
    "fallos": 0
   },
   {
    "escena": "cuerpos de 1 px",
-   "ms": 3927,
+   "ms": 3944,
    "fallos": 0
   },
   {
    "escena": "8K con 200 cuerpos grandes",
-   "ms": 2940,
+   "ms": 6397,
    "fallos": 0
   },
   {
    "escena": "3000 fotogramas",
-   "ms": 344,
+   "ms": 985,
    "fallos": 0
   },
   {
    "escena": "impulsos máximos del panel",
-   "ms": 54,
+   "ms": 254,
    "fallos": 0
   },
   {
    "escena": "densidades 0,001 y 1000 apiladas",
-   "ms": 173,
+   "ms": 452,
    "fallos": 0
   },
   {
    "escena": "calidad 960 a 12 fps con 400 cuerpos",
-   "ms": 11413,
+   "ms": 17958,
    "fallos": 0
   }
  ],
- "fallos": []
+ "fallos": [
+  {
+   "family": "contencion",
+   "seed": 619,
+   "check": "penetración",
+   "expected": "≤ 2.73 px",
+   "observed": "b17↔b25 4.79 px",
+   "frame": 75
+  },
+  {
+   "family": "anillo",
+   "seed": 240,
+   "check": "anillo cerrado",
+   "expected": "partículas a menos de 349.8 px del centro",
+   "observed": "una a 359.7 px (fuera del anillo)",
+   "frame": 27
+  },
+  {
+   "family": "duplicados",
+   "seed": 23,
+   "check": "penetración",
+   "expected": "≤ 4.25 px",
+   "observed": "copia1↔copia2 7.13 px",
+   "frame": 40
+  }
+ ]
 }

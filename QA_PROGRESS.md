@@ -96,7 +96,7 @@ Documento vivo de calidad. Al retomar: leer «Siguiente acción», contrastar co
 | ídem · 400 partículas, 300 fot. | — | 6,3 / 6,2 s | 3,8 / 3,9 s (−38 %) | ídem |
 | ídem · pila 12 cajas densidad 1000 : 0,001 | — | 247 / 285 ms | 393 / 453 ms (+0,15 s) | ídem |
 | ídem · 100 cuerpos, 600 fot. | — | 220 / 250 ms | 360 / 389 ms (+0,14 s, ≈0,23 ms/fot.: balance de energía por subpaso, M23) | ídem |
-| **P1 (abierto)** · 64×64 con ~60 cuerpos atascados | — | — | ~4,7 s/escena de media en `aleatorias` por casos así (balas en contacto lento) | batería, columna ms/escena |
+| P1 · escenas atascadas (familia `aleatorias`) | — | ~4,7 s/escena de media (1.3.0) | 0,69 s/escena (1.4.0, lote 5; aros sellados y margen de 1 px en el árbol de colisiones) | batería, columna ms/escena |
 
 Los scripts de medición están en la carpeta temporal de la sesión; su contenido está descrito en el registro para rehacerlos
 (`hostbench.js`: escena de 300 rectángulos dinámicos, contador envolviendo `property`, `valueAtTime`, `keyTime`, `keyValue`).
@@ -258,6 +258,16 @@ Detenido tras ~11 900 escenas al aparecer 2 fallos reales en `aleatorias` (semil
 partículas apretadas, sin aviso; ningún aviso en escenas sin uniones, comprobado en cada escena).
 Repetir un caso: `node tools/battery/run.js --family <familia> --seed <n>`.
 
+### Lote 5 (código final 1.4.0) — `qa/battery/summary.json` y `qa/battery/failures/`
+
+12 700 escenas, determinismo 1 270/1 270, estrés 12/12. La primera ejecución dio 65 fallos, 62 de ellos en
+`duplicados` («identidad independiente»). No era un fallo del motor: la referencia «sin copias» quitaba también el
+obstáculo fijo, y en 1.4.0 ese obstáculo con un trazo fino que cae sube la calidad de toda la escena (regla de paredes
+finas). Con más subpasos la trayectoria cambia desde el fotograma 1. El oráculo conserva ahora el obstáculo y solo quita
+las copias. Repetido: **3 fallos** (`anillo` 240, `contencion` 619, `duplicados` 23), los tres caóticos. La bisección los
+sitúa en b3ea99f y 5487fc1 sin que cambien piezas ni calidad. Con semillas nuevas, 1.4.0 no falla más que 1.3.0:
+`anillo` 700–2 699: 0 frente a 1 (y 39 % más rápido); `contencion` 800–1 599: 0 frente a 1.
+
 ## Megabatería (sesión 3) — `tools/battery/mega.js`, `node tools/battery/run.js --suite mega`
 
 Objetivo: 1 000 000 de escenas con todas las formas y tipos de capa. Cada familia compara con una referencia independiente:
@@ -380,6 +390,23 @@ Son los casos abiertos de abajo (presión con relaciones de masa altas), no fall
   Lote 3 encontró B7 (uniones imposibles teletransportan cuerpos), corregido con limitador y 3 regresiones. Lote 4 definitivo
   sobre el código final: 12 700 escenas, 0 fallos. `npm test` 314/314; paquete 1.3.0 verificado.
 
+## Resultados por capa de verificación (1.4.0)
+
+| Capa | Qué | Resultado | Dónde |
+|---|---|---|---|
+| Motor | Megabatería: 1 000 000 de escenas distintas en 9 familias (letras, PNG con alfa, capas de After, precomposiciones, máscaras, partículas con formas y letras, rebote, colchón, límites, energía) | 256 con fallo (0,026 %), todos en casos abiertos; determinismo 7 500/7 500; 0 excepciones | Contenedor Linux, Node 22 |
+| Motor | Batería estándar (lote 5) | 12 700 escenas, 3 fallos caóticos (ver lote 5); determinismo 1 270/1 270; estrés 12/12 | ídem |
+| Modelo de After | `npm test` | 341/341 | Contenedor Linux, Chromium de Playwright |
+| Empaquetado | `dist/Gravedad-1.4.0.zxp` (165 KB, 28 archivos firmados) | Firma válida; motor, planck parcheado y host idénticos al código final | `python3 tools/verify_zxp.py --strict`, comparación byte a byte |
+| Paquete | Panel ejecutado desde el `.zxp` extraído | 13/13 pruebas de panel | `GRAVEDAD_SRC=<extraído> node --test test/panel.test.js` |
+| After Effects real | Instalación, panel, AE-1 … AE-8 | **Nada verificado** (no hay After en este entorno) | Ver procedimientos y selección corta |
+
+- Sesión 3 (1.3.0 → 1.4.0): megabatería de 1 000 000 de escenas (`--suite mega`, 9 familias). La 1.ª pasada encontró
+  M1–M24 (letras, alfa, trazos, aros de partículas, rebote que ganaba energía, centro de masas mal calculado por planck),
+  todas corregidas con regresión que falla con el motor anterior. Pasada definitiva: 256 fallos (0,026 %, antes 344),
+  todos en casos abiertos. Lote 5 de la batería estándar: 3 fallos caóticos (oráculo de `duplicados` corregido).
+  Rendimiento: −38/−44 % en escenas grandes, +0,14 s en escenas pequeñas. `npm test` 341/341; paquete 1.4.0 verificado.
+
 ## Resultados por capa de verificación (1.3.0)
 
 | Capa | Qué | Resultado | Dónde |
@@ -421,9 +448,10 @@ emojis, capa con remapeo de tiempo.
 
 ## Siguiente acción
 
-1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-1.3.0.zxp` sobre una instalación con 0.5.0
+1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-1.4.0.zxp` sobre una instalación con 1.3.0 o anterior
    (mismo id `com.eneko.gravedad`) en macOS y Windows con ZXP Installer, comprobar que el panel abre desde
    Ventana › Extensiones › Gravedad y ejecutar la selección corta de arriba y después AE-1 … AE-8 en AE 2022, 2024 y 2025. Anotar aquí cada resultado.
-2. Mientras tanto (ejecutable aquí): P1, escenas muy atascadas en composiciones diminutas (64×64 con ~60 cuerpos): probar
-   a desactivar «bala» en cuerpos que llevan varios fotogramas en contacto lento, midiendo con la familia `paredFina` y
-   `anillo` que no reaparecen túneles.
+2. Mientras tanto (ejecutable aquí): casos abiertos por orden de frecuencia en la megabatería: presión con relaciones de
+   masa altas (`colchon` 109, `letras` 61, P2), partículas apretadas contra paredes finas (33) y bordes de `capasAE` con
+   escala no uniforme o Bézier en cúspide (17). Repetir con `node tools/battery/run.js --suite mega --family colchon --seed N`
+   sobre las semillas de `qa/battery/mega-final/fallos/`.
