@@ -107,9 +107,10 @@
     var result = run.result();
     result.warnings.forEach(function (w) { warnings.push(describeWarning(w, names)); });
     if (io.cancelled && io.cancelled()) throw Error('Simulación cancelada. Las capas no se han modificado.');
-    io.progress(0.92, 'Escribiendo fotogramas clave en After…', { phase: 'escribir' });
+    // En vivo (io.live): expresiones con los datos, sin fotogramas clave. Si no, se hornea en claves.
+    io.progress(0.92, io.live ? 'Actualizando la escena en After…' : 'Escribiendo fotogramas clave en After…', { phase: 'escribir' });
     var data = Scene.payload(host, result), file = await io.writeText('resultado-' + host.compId + '.jsx', Scene.script(data));
-    var summary = await io.call('apply', { file: file, signature: host.signature });
+    var summary = await io.call(io.live ? 'live' : 'apply', { file: file, signature: host.signature });
     (summary.problems || []).forEach(function (p) { warnings.push(p); });
     var stats = { seconds: (now() - began) / 1000, frames: scene.frames, bodies: scene.bodies.length, particles: result.particles.length };
     io.progress(1, 'Listo', { phase: 'listo' });

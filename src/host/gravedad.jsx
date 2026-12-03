@@ -1,6 +1,6 @@
 /*
  * Gravedad - lado After Effects (ExtendScript ES3).
- * Lee la escena, crea los controles nativos y escribe la simulacion como fotogramas clave.
+ * Lee la escena, crea los controles nativos y escribe la simulacion en vivo (expresiones) o como fotogramas clave.
  * La fisica se calcula en el panel (engine/sim.js); aqui no hay ningun plugin compilado.
  */
 if (typeof JSON === 'undefined') $.evalFile(new File(new File($.fileName).parent.fsName + '/json2.js'));
@@ -109,16 +109,18 @@ var Gravedad = (function () {
     if (!m.tr) { m.tr = layer.property('ADBE Transform Group'); m.p = {}; }
     return m.p.hasOwnProperty(name) ? m.p[name] : (m.p[name] = m.tr.property(name));
   }
-  function animatedProp(p) { return !!p && (p.numKeys > 0 || (p.canSetExpression && p.expressionEnabled && p.expression !== '')); }
+  // Las expresiones del modo en vivo no cuentan como animacion: la pose de partida es el valor de debajo (pre-expresion).
+  function animatedProp(p) { return !!p && !isLive(p) && (p.numKeys > 0 || (p.canSetExpression && p.expressionEnabled && p.expression !== '')); }
+  function at(p, t) { return p.valueAtTime(t, isLive(p)); }
 
   // ---------- Transformaciones 2D ----------
   function position(layer, t) {
     var p = transformProp(layer, 'ADBE Position');
-    if (p.dimensionsSeparated) return [transformProp(layer, 'ADBE Position_0').valueAtTime(t, false), transformProp(layer, 'ADBE Position_1').valueAtTime(t, false)];
-    var v = p.valueAtTime(t, false); return [v[0], v[1]];
+    if (p.dimensionsSeparated) return [at(transformProp(layer, 'ADBE Position_0'), t), at(transformProp(layer, 'ADBE Position_1'), t)];
+    var v = at(p, t); return [v[0], v[1]];
   }
   function localMatrix(layer, t) {
-    var a = transformProp(layer, 'ADBE Anchor Point').valueAtTime(t, false), p = position(layer, t), s = transformProp(layer, 'ADBE Scale').valueAtTime(t, false), r = transformProp(layer, 'ADBE Rotate Z').valueAtTime(t, false) * Math.PI / 180;
+    var a = transformProp(layer, 'ADBE Anchor Point').valueAtTime(t, false), p = position(layer, t), s = transformProp(layer, 'ADBE Scale').valueAtTime(t, false), r = at(transformProp(layer, 'ADBE Rotate Z'), t) * Math.PI / 180;
     var c = Math.cos(r), sn = Math.sin(r), sx = s[0] / 100, sy = s[1] / 100;
     return [c * sx, sn * sx, -sn * sy, c * sy, p[0] - (c * sx * a[0] - sn * sy * a[1]), p[1] - (sn * sx * a[0] + c * sy * a[1])];
   }
@@ -143,7 +145,7 @@ var Gravedad = (function () {
     if (previous !== undefined) { while (ang - previous > 180) ang -= 360; while (ang - previous < -180) ang += 360; }
     return { x: o[0], y: o[1], a: ang, m: m };
   }
-  function rotationGuess(layer, t) { var r = 0, l = layer, guard = 0; while (l && guard++ < 50) { r += transformProp(l, 'ADBE Rotate Z').valueAtTime(t, false); l = l.parent; } return r; }
+  function rotationGuess(layer, t) { var r = 0, l = layer, guard = 0; while (l && guard++ < 50) { r += at(transformProp(l, 'ADBE Rotate Z'), t); l = l.parent; } return r; }
   function round(v) { return Math.round(v * 1000) / 1000; }
   function round2(v) { return Math.round(v * 100) / 100; }
 
@@ -218,7 +220,14 @@ var Gravedad = (function () {
     if (!w) return null;
     var parts = String(w.comment).split(';');
     for (var i = 1; i < parts.length; i++) { var kv = parts[i].split('='); if (kv.length === 2) out[kv[0]] = kv[1]; }
-    return out.sig ? { sig: out.sig, frames: +out.frames, start: +out.start, fps: +out.fps, date: out.date || '' } : null;
+    return out.sig ? { sig: out.sig, frames: +out.frames, start: +out.start, fps: +out.fps, date: out.date || '', live: out.live === '1' } : null;
+  }
+  // Comprobacion rapida para el modo en vivo: solo la huella de la escena frente a la de la ultima simulacion.
+  function changed() {
+    var c = comp(true), info = simInfo(c);
+    if (!info) return { comp: c.id, sim: false };
+    var sig = readOnly(function () { return signature(c); });
+    return { comp: c.id, sim: true, live: info.live, sig: sig, stale: sig !== info.sig || frameCount(c) !== info.frames || Math.abs(info.start - c.workAreaStart) > 1e-6 };
   }
   function selectionInfo(c) {
     var sel = c.selectedLayers, out = [];
@@ -696,6 +705,7 @@ var Gravedad = (function () {
   function writeMotion(l, c, rec, rot0, times, record) {
     var n = rec.data.length / 3, pos = [], rot = [], t = [], i;
     keysWritten += n * 2;
+    unLiveLayer(l);
     var tr = l.property('ADBE Transform Group'), P = tr.property('ADBE Position'), R = tr.property('ADBE Rotate Z');
     var a0 = rec.data[2], three = !P.dimensionsSeparated && P.value.length === 3, z = three ? P.value[2] : 0;
     for (i = 0; i < n; i++) {
@@ -764,6 +774,139 @@ var Gravedad = (function () {
     if (O.expressionEnabled) O.expressionEnabled = false;
     while (O.numKeys) O.removeKey(O.numKeys);
     O.setValueAtTime(begin, o); O.setValueAtTime(end, 0);
+  }
+
+  // ---------- Modo en vivo: la simulacion vive en expresiones, sin fotogramas clave ----------
+  // Cada propiedad movida lleva su propia tabla de valores por fotograma dentro de la expresion (viaja con el proyecto,
+  // con las capas duplicadas y entre Mac y Windows, sin archivos externos). La expresion interpola entre fotogramas
+  // (el desenfoque de movimiento sigue funcionando) y usa el valor de debajo como pose de partida: mover la capa en el
+  // visor cambia ese valor y el panel vuelve a simular. Si la propiedad ya tenia una expresion, se guarda codificada en
+  // la primera linea y Borrar la devuelve.
+  var LIVE = '// Gravedad en vivo';
+  function isLive(p) { try { return !!p && p.canSetExpression && p.expressionEnabled && String(p.expression).indexOf(LIVE) === 0; } catch (e) { return false; } }
+  function num(v) { var r = Math.round(v * 100) / 100; return String(r === 0 ? 0 : r); }
+  function previousExpression(p) {
+    if (isLive(p)) { var m = /^\/\/ Gravedad en vivo[^\n]*\n\/\/ antes:([^\n]*)/.exec(String(p.expression)); return m ? decodeURIComponent(m[1]) : ''; }
+    try { return p.expressionEnabled && p.expression !== '' ? '1' + p.expression : (p.expression !== '' ? '0' + p.expression : ''); } catch (e) { return ''; }
+  }
+  function header(kept) { return LIVE + ' \u00b7 la escribe el panel; Borrar la quita\n// antes:' + encodeURIComponent(kept) + '\n'; }
+  // Tabla con un valor por fotograma: d[k*stride + c]. Antes del primer fotograma y despues del ultimo se mantiene.
+  function frameLookup(start, fps, from, data, stride) {
+    return 'var s=' + String(Math.round(start * 1e6) / 1e6) + ',f=' + fps + ',o=' + from + ',w=' + stride + ',d=[' + data.join(',') + '];\n' +
+      'var n=d.length/w,t=(time-s)*f-o,k=Math.floor(t+1e-6),u=t-k;if(k<0){k=0;u=0;}if(k>=n-1){k=n-1;u=0;}\n' +
+      'var i=k*w,j=u>0?i+w:i;\n';
+  }
+  function setLive(p, body) {
+    var kept = previousExpression(p);
+    p.expression = header(kept) + body;
+    if (!p.expressionEnabled) p.expressionEnabled = true;
+  }
+  function unLive(p) {
+    if (!isLive(p)) return false;
+    var kept = previousExpression(p);
+    if (kept) { p.expression = kept.substring(1); p.expressionEnabled = kept.charAt(0) === '1'; }
+    else { p.expression = ''; p.expressionEnabled = false; }
+    return true;
+  }
+  function liveProps(l) {
+    var tr = l.property('ADBE Transform Group'), out = [tr.property('ADBE Rotate Z'), tr.property('ADBE Opacity')], P = tr.property('ADBE Position');
+    if (P.dimensionsSeparated) { out.push(tr.property('ADBE Position_0'), tr.property('ADBE Position_1')); } else out.push(P);
+    return out;
+  }
+  function unLiveLayer(l) { var n = 0, ps = liveProps(l); for (var i = 0; i < ps.length; i++) if (unLive(ps[i])) n++; return n; }
+  // rec: {from, data:[x,y,a,...]} en coordenadas de la composicion; rot0: rotacion propia de la capa en el primer
+  // fotograma (los angulos de la simulacion son relativos al primero).
+  function writeLive(l, c, rec, fade) {
+    var n = rec.data.length / 3, xy = [], ang = [], i;
+    for (i = 0; i < n; i++) { xy.push(num(rec.data[i * 3]), num(rec.data[i * 3 + 1])); ang.push(num(rec.data[i * 3 + 2] - rec.data[2])); }
+    var tr = l.property('ADBE Transform Group'), P = tr.property('ADBE Position'), R = tr.property('ADBE Rotate Z');
+    var look = frameLookup(c.workAreaStart, c.frameRate, rec.from, xy, 2);
+    var point = look + 'var x=d[i]+(d[j]-d[i])*u,y=d[i+1]+(d[j+1]-d[i+1])*u,q=hasParent?parent.fromComp([x,y]):[x,y];\n';
+    if (P.dimensionsSeparated) {
+      setLive(tr.property('ADBE Position_0'), point + 'q[0]');
+      setLive(tr.property('ADBE Position_1'), point + 'q[1]');
+    } else setLive(P, point + 'value.length>2?[q[0],q[1],value[2]]:[q[0],q[1]]');
+    setLive(R, frameLookup(c.workAreaStart, c.frameRate, rec.from, ang, 1) + 'value+d[i]+(d[j]-d[i])*u');
+    var O = tr.property('ADBE Opacity');
+    if (fade && fade.end !== null && fade.end !== undefined) setLive(O, 'var e=' + num(fade.end) + ',g=' + num(Math.max(1e-3, fade.length)) + ';time>e-g?value*Math.max(0,Math.min(1,(e-time)/g)):value');
+    else unLive(O);
+  }
+  // Capas de particula reutilizables: la misma capa sirve a la misma particula (emisor, plantilla, orden) en cada
+  // simulacion; solo se crean las que faltan y se quitan las que sobran.
+  function particleSlots(c) {
+    var out = {};
+    for (var i = 1; i <= c.numLayers; i++) { var l = c.layer(i); if (!isTagged(l, TAG.particle)) continue; var key = String(l.comment).substring(TAG.particle.length); (out[key] || (out[key] = [])).push(l); }
+    return out;
+  }
+  function live(arg) {
+    var res = readResult(arg), c = res.c, times = res.times, frames = res.res.frames;
+    res = res.res;
+    return undo('Gravedad \u00b7 En vivo', function () {
+      var written = 0, created = 0, reused = 0, problems = [], hadWorld = !!find(c, TAG.world), end = times[times.length - 1] + 1 / c.frameRate;
+      for (var id in res.bodies) {
+        if (!res.bodies.hasOwnProperty(id)) continue;
+        var rec = res.bodies[id], l = layerById(c, id);
+        if (!l || !rec.data.length || !isBody(l) || bodyType(l) !== 'dynamic') continue;
+        try { unlocked(l, function () { writeLive(l, c, rec, null); removeMarkers(l); }); written++; }
+        catch (e) { problems.push(l.name + ': ' + e.message); }
+      }
+      // Dinamicas que ya no lo son (o capas que dejaron de ser cuerpos): vuelven a su valor de debajo.
+      for (var n = 1; n <= c.numLayers; n++) {
+        var dl = c.layer(n);
+        if (isTagged(dl, TAG.particle) || (isBody(dl) && bodyType(dl) === 'dynamic' && res.bodies[String(dl.id)])) continue;
+        try { (function (x) { unlocked(x, function () { unLiveLayer(x); }); }(dl)); } catch (eU) {}
+      }
+      var slots = particleSlots(c), used = {};
+      for (var i = 0; i < res.particles.length; i++) {
+        var p = res.particles[i], e2 = res.emitters[p.emitter], info = e2 ? e2.templates[p.template || 0] : null, tpl = info ? layerById(c, info.id) : null;
+        if (!tpl || !p.data.length) continue;
+        var key = p.emitter + ':' + (p.template || 0), list = slots[key] || [], at0 = used[key] || 0, dup;
+        used[key] = at0 + 1;
+        if (at0 < list.length) { dup = list[at0]; reused++; dup.locked = false; }
+        else {
+          dup = tpl.duplicate(); dup.locked = false; dup.comment = TAG.particle + key; stripControls(dup); unLiveLayer(dup);
+          if (dup.parent) dup.parent = null;
+          dup.moveBefore(tpl); created++;
+        }
+        dup.name = tpl.name + ' \u00b7 ' + (p.index < 10 ? '00' : p.index < 100 ? '0' : '') + p.index;
+        dup.enabled = true;
+        var tr = dup.property('ADBE Transform Group'), S = tr.property('ADBE Scale'), s0 = tpl.property('ADBE Transform Group').property('ADBE Scale').valueAtTime(times[p.from], false);
+        neutral(S, s0.length === 3 ? [s0[0] * p.scale, s0[1] * p.scale, s0[2]] : [s0[0] * p.scale, s0[1] * p.scale]);
+        var P2 = tr.property('ADBE Position');
+        if (P2.dimensionsSeparated) { neutral(tr.property('ADBE Position_0'), 0); neutral(tr.property('ADBE Position_1'), 0); P2.dimensionsSeparated = false; }
+        neutral(P2, P2.value);
+        // Giro de la particula = el de la plantilla + lo que gira respecto a su pose de partida.
+        neutral(tr.property('ADBE Rotate Z'), rotationGuess(tpl, times[p.from]) + p.data[2] - info.angle);
+        var fadeEnd = p.to !== null && p.to !== undefined ? times[p.to] : null;
+        writeLive(dup, c, p, e2.fade && fadeEnd !== null ? { end: fadeEnd, length: e2.fade } : null);
+        try {
+          dup.inPoint = Math.max(tpl.inPoint, times[p.from]);
+          dup.outPoint = fadeEnd !== null ? Math.min(Math.max(fadeEnd, dup.inPoint + c.frameDuration), tpl.outPoint) : tpl.outPoint;
+        } catch (eTrim) { problems.push(dup.name + ': ' + eTrim.message); }
+        dup.locked = true;
+      }
+      // Ranuras que sobran (menos particulas que la vez anterior): se quitan.
+      var removed = 0;
+      for (var k2 in slots) if (slots.hasOwnProperty(k2)) for (var r = used[k2] || 0; r < slots[k2].length; r++) { slots[k2][r].locked = false; slots[k2][r].remove(); removed++; }
+      var w = ensureWorld(c), d = new Date(), mem = commentFields(w);
+      mem.ids = null; mem.sig = hadWorld && arg.signature ? arg.signature : signature(c); mem.frames = frames; mem.start = c.workAreaStart; mem.fps = c.frameRate; mem.live = 1;
+      mem.date = d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+      setCommentFields(w, mem);
+      var s = readOnly(function () { return summary(c, true); });
+      s.written = written; s.created = created; s.reused = reused; s.removedParticles = removed; s.keys = 0; s.live = true; s.problems = problems; return s;
+    });
+  }
+  // Resultado escrito por el panel ("Gravedad._incoming = {...}") y la composicion a la que pertenece.
+  function readResult(arg) {
+    Gravedad._incoming = null;
+    $.evalFile(new File(arg.file));
+    var res = Gravedad._incoming, c, times = [];
+    Gravedad._incoming = null;
+    if (!res) throw Error('No se pudo leer el resultado de la simulaci\u00f3n. Vuelve a simular.');
+    try { c = app.project.itemByID(res.compId); } catch (eId) { c = null; }
+    if (!(c instanceof CompItem)) throw Error('La composici\u00f3n simulada ya no existe. Vuelve a simular.');
+    for (var k = 0; k <= res.frames; k++) times.push(round(frameTime(c, k) * 1e6) / 1e6);
+    return { res: res, c: c, times: times };
   }
 
   // result: archivo JS escrito por el panel con "Gravedad._incoming = {...}".
@@ -835,7 +978,7 @@ var Gravedad = (function () {
       // Si el nulo de mundo se acaba de crear, la huella se recalcula (el mundo forma parte de ella).
       var mem = commentFields(w);
       var sig = hadWorld && arg.signature ? arg.signature : signature(c);
-      mem.ids = null; mem.sig = sig; mem.frames = frames; mem.start = c.workAreaStart; mem.fps = c.frameRate; mem.date = d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+      mem.ids = null; mem.live = null; mem.sig = sig; mem.frames = frames; mem.start = c.workAreaStart; mem.fps = c.frameRate; mem.date = d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
       setCommentFields(w, mem);
       var s = readOnly(function () { return summary(c, true); }); s.written = written; s.created = created; s.keys = keysWritten; s.problems = problems; return s;
     });
@@ -1031,6 +1174,8 @@ var Gravedad = (function () {
     var c = comp();
     return undo('Gravedad \u00b7 Borrar simulaci\u00f3n', function () {
       var cleared = 0, removed = removeParticles(c), store = readStore(c), legacy = legacyIds(c), skipped = [], restored = {};
+      // Modo en vivo: basta con quitar las expresiones (el valor de debajo nunca se toco).
+      for (var lv = 1; lv <= c.numLayers; lv++) (function (x) { if (unlocked(x, function () { return unLiveLayer(x); })) { cleared++; restored[String(x.id)] = true; } }(c.layer(lv)));
       // Nombre con numero de capa: las capas duplicadas suelen llamarse igual.
       var label = function (x) { return x.name + ' (capa ' + x.index + ')'; };
       for (var id in store.layers) {
@@ -1048,7 +1193,7 @@ var Gravedad = (function () {
       }
       writeStore(c, store);
       var w0 = find(c, TAG.world);
-      if (w0) { var m0 = commentFields(w0); m0.sig = m0.frames = m0.start = m0.fps = m0.date = m0.ids = null; setCommentFields(w0, m0); }
+      if (w0) { var m0 = commentFields(w0); m0.sig = m0.frames = m0.start = m0.fps = m0.date = m0.ids = m0.live = null; setCommentFields(w0, m0); }
       var s0 = summary(c); s0.cleared = cleared; s0.removed = removed; s0.legacy = skipped; return s0;
     });
   }
@@ -1085,6 +1230,8 @@ var Gravedad = (function () {
     gather: function (raw) { return wrap(function (arg) { return readOnly(function () { return gather(arg); }); }, raw); },
     cleanup: function (raw) { return wrap(cleanup, raw); },
     apply: function (raw) { return wrap(apply, raw); },
+    live: function (raw) { return wrap(live, raw); },
+    changed: function (raw) { return wrap(changed, raw); },
     clear: function (raw) { return wrap(clear, raw); },
     select: function (raw) { return wrap(selectBodies, raw); }
   };

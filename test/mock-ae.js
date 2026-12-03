@@ -45,9 +45,24 @@ class Property extends PropertyBase {
   keyTemporalAutoBezier(i) { return this._k(i).tAuto; } setTemporalAutoBezierAtKey(i, v) { guard(this); this._k(i).tAuto = !!v; }
   keyTemporalContinuous(i) { return this._k(i).tCont; } setTemporalContinuousAtKey(i, v) { guard(this); this._k(i).tCont = !!v; }
   keyRoving(i) { return this._k(i).rov; } setRovingAtKey(i, v) { guard(this); this._k(i).rov = !!v; }
-  valueAtTime(t) {
+  valueAtTime(t, preExpression) {
     if (this._layerRef !== undefined) return this._layerRef && !this._layerRef.removed ? this._layerRef.index : 0;
-    if (this.expressionEnabled && this.expressionFn) return this.expressionFn(t);
+    if (this.expressionEnabled && !preExpression && this.expressionFn) return this.expressionFn(t);
+    // Expresiones del modo en vivo de Gravedad: se evalúan de verdad (JavaScript), como el motor de expresiones de After.
+    if (this.expressionEnabled && !preExpression && String(this.expression).indexOf('// Gravedad en vivo') === 0) return this._evalLive(t);
+    return this._raw(t);
+  }
+  _ownerLayer() { let g = this; while (g && g.parentProperty) g = g.parentProperty; return g ? g._layer : null; }
+  _evalLive(t) {
+    if (this._liveSrc !== this.expression) { this._liveSrc = this.expression; this._liveFn = new Function('time', 'value', 'hasParent', 'parent', '__src', 'return eval(__src);'); MockAE.stats.liveCompiles = (MockAE.stats.liveCompiles || 0) + 1; }
+    const layer = this._ownerLayer(), par = layer && layer._parent;
+    const parent = par ? { fromComp: (p) => MockAE.apply(MockAE.invert(MockAE.world(par, t)), p) } : null;
+    const out = this._liveFn(t, this._raw(t), !!par, parent, this.expression);
+    MockAE.stats.liveEvals = (MockAE.stats.liveEvals || 0) + 1;
+    if (Array.isArray(out) ? out.some((x) => typeof x !== 'number' || !isFinite(x)) : typeof out !== 'number' || !isFinite(out)) throw Error(this.name + ': la expresión devolvió ' + JSON.stringify(out));
+    return out;
+  }
+  _raw(t) {
     const k = this.keys;
     if (!k.length) return clone(this._value);
     if (t <= k[0].t) return clone(k[0].v);
