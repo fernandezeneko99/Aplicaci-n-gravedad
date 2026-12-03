@@ -24,7 +24,7 @@ async function open(h) {
   await page.addInitScript((d) => {
     // Retención controlada: si __holdNext coincide con la llamada, la respuesta queda guardada hasta __release().
     window.__held = [];
-    window.__gravedadTestEnv = { root: '/ext', tempDir: d, readAlpha: (j) => window.__readAlpha(j), writeText: (n, t) => window.__writeText(n, t),
+    window.__gravedadTestEnv = { root: '/ext', tempDir: d, live: false, readAlpha: (j) => window.__readAlpha(j), writeText: (n, t) => window.__writeText(n, t),
       evalScript: (s) => window.__hostEval(s).then((r) => {
         if (window.__holdNext && window.__holdNext.test(s)) { window.__holdNext = null; return new Promise((res) => { window.__held.push(() => res(r)); }); }
         return r;

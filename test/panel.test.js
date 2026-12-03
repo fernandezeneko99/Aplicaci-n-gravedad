@@ -10,7 +10,7 @@ const Raster = require('../src/engine/raster.js');
 const SRC = process.env.GRAVEDAD_SRC || path.join(__dirname, '..', 'src');
 const SHOTS = process.env.GRAVEDAD_SHOTS;
 
-async function open(h, viewport, slow) {
+async function open(h, viewport, slow, live) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: viewport || { width: 380, height: 1100 }, deviceScaleFactor: 1 });
   const errors = [];
@@ -21,8 +21,8 @@ async function open(h, viewport, slow) {
   await page.exposeFunction('__readAlpha', (job) => Raster.traceFile(job.file));
   await page.exposeFunction('__writeText', (name, text) => { const f = path.join(dir, name); fs.writeFileSync(f, text); return f; });
   await page.addInitScript((d) => {
-    window.__gravedadTestEnv = { root: '/ext', tempDir: d.dir, slowYield: d.slow, maxFramesPerSlice: d.slow ? 5 : undefined, evalScript: (s) => window.__hostEval(s), readAlpha: (j) => window.__readAlpha(j), writeText: (n, t) => window.__writeText(n, t) };
-  }, { dir, slow: slow || 0 });
+    window.__gravedadTestEnv = { root: '/ext', tempDir: d.dir, live: d.live, liveEvery: 100, liveSettle: 150, slowYield: d.slow, maxFramesPerSlice: d.slow ? 5 : undefined, evalScript: (s) => window.__hostEval(s), readAlpha: (j) => window.__readAlpha(j), writeText: (n, t) => window.__writeText(n, t) };
+  }, { dir, slow: slow || 0, live: !!live });
   await page.goto('file://' + path.join(SRC, 'index.html'));
   return { browser, page, errors };
 }
@@ -48,7 +48,7 @@ const ELLIPSE = 'ADBE Vector Shape - Ellipse', RECT = 'ADBE Vector Shape - Rect'
 // Colores del medidor en una fila de píxeles.
 const meterColors = (page) => page.evaluate(() => {
   const c = document.getElementById('meter'), d = c.getContext('2d').getImageData(0, Math.floor(c.height * 0.6), c.width, 1).data, out = { green: 0, orange: 0, red: 0 };
-  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; if (g > 170 && r < 150) out.green++; else if (r > 220 && g > 170 && b < 160) out.orange++; else if (r > 200 && g < 150 && b < 130) out.red++; }
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; if (g > 170 && r < 150) out.green++; else if (r > 220 && g >= 115 && g < 200 && b < 100) out.orange++; else if (r > 200 && g < 115 && b < 130) out.red++; }
   return out;
 });
 
@@ -277,6 +277,65 @@ test('panel: con el puntero quieto sobre Simular, el resultado no queda tapado p
     await new Promise((r) => setTimeout(r, 600));
     await page.mouse.move((await page.locator('#simulate').boundingBox()).x + 30, (await page.locator('#simulate').boundingBox()).y + 20);
     assert.match(await text(page, '#status'), /Simulado en/, 'sigue visible con el puntero encima');
+    assert.deepStrictEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+// Modo en vivo: sin claves, se recalcula solo al cambiar la escena, se hornea en claves y Borrar no lo relanza.
+test('panel: en vivo se simula y recalcula solo, sin claves; hornear y borrar', { timeout: 90000 }, async () => {
+  const { h, c, add } = scene();
+  const ball = add('Bola', ELLIPSE, [120, 120], [500, 120]);
+  const ramp = add('Rampa', RECT, [700, 40], [640, 520]); ramp.transform.rotation.setValue(12);
+  const { browser, page, errors } = await open(h, null, 0, true);
+  const until = async (fn, what, ms) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > (ms || 15000)) throw Error('no llegó: ' + what); await new Promise((r) => setTimeout(r, 50)); } };
+  const live = (l) => /Gravedad en vivo/.test(l.transform.position.expression);
+  try {
+    await waitText(page, '#compChip', /Escena/);
+    assert.ok(await page.isChecked('#live'), 'En vivo encendido por defecto');
+    ramp.selected = true; await page.click('#fixed'); await page.waitForSelector('#status.ok');
+    ramp.selected = false; ball.selected = true; await page.click('#dynamic');
+    // Sin pulsar Simular: al asignar el primer cuerpo dinámico la física aparece sola.
+    await waitText(page, '#status', /En vivo · (simulado|recalculado) en/, 20000);
+    assert.ok(live(ball), 'la bola lleva la expresión');
+    assert.strictEqual(ball.transform.position.numKeys, 0, 'sin fotogramas clave');
+    assert.ok(ball.transform.position.valueAtTime(c.workAreaDuration - 0.04)[0] > 600, 'rueda por la rampa');
+    await waitText(page, '#simState', /En vivo · .* al día/);
+    await waitText(page, '#liveState', /expresiones/);
+
+    // Girar la rampa basta: se recalcula sola.
+    const before = ball.transform.position.expression;
+    ramp.transform.rotation.setValue(-12);
+    await until(() => ball.transform.position.expression !== before, 'recalcular al girar la rampa');
+    await waitText(page, '#status', /En vivo · recalculado/);
+    assert.ok(ball.transform.position.valueAtTime(c.workAreaDuration - 0.04)[0] < 500, 'ahora rueda hacia la izquierda');
+    assert.strictEqual(ball.transform.position.numKeys, 0);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'panel-en-vivo.png'), fullPage: true });
+
+    // Hornear: claves editables y En vivo apagado; un cambio ya no reescribe nada.
+    await page.click('#bake');
+    await waitText(page, '#status', /Horneado en/, 20000);
+    assert.ok(ball.transform.position.numKeys > 20 && !live(ball), 'claves sin expresión');
+    assert.ok(!(await page.isChecked('#live')));
+    const keys = ball.transform.position.numKeys;
+    ramp.transform.rotation.setValue(10);
+    await waitText(page, '#simState', /Desactualizada/);
+    await new Promise((r) => setTimeout(r, 800));
+    assert.strictEqual(ball.transform.position.numKeys, keys, 'apagado no se recalcula');
+
+    // Volver a encender En vivo convierte la simulación horneada en vivo.
+    await page.click('label.live');
+    await until(() => live(ball) && ball.transform.position.numKeys === 0, 'pasar a vivo');
+    await waitText(page, '#simState', /En vivo · .* al día/);
+
+    // Borrar deja las capas como estaban y no vuelve a simular sola.
+    await page.click('#clear');
+    await waitText(page, '#status', /borrada/);
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.ok(!live(ball) && ball.transform.position.numKeys === 0, 'sigue borrada');
+    assert.deepStrictEqual(Array.from(ball.transform.position.value).slice(0, 2), [500, 120]);
+    // ... hasta que algo cambia: mover la bola la vuelve a simular.
+    ball.transform.position.setValue([450, 100]);
+    await until(() => live(ball), 'volver a simular tras cambiar');
     assert.deepStrictEqual(errors, []);
   } finally { await browser.close(); }
 });

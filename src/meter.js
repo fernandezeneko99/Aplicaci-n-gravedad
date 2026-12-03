@@ -6,7 +6,7 @@
  */
 (function (root) {
   'use strict';
-  var C = { track: '#25212b', cell: '#2d2834', done: '#6fbf73', doneEdge: '#8fd694', stale: '#f5c58a', staleDark: '#b98a4f', running: '#e9806a', head: '#ff8fb1', tick: '#f4eff7', text: '#f4eff7', label: '#16141b' };
+  var C = { track: '#232327', cell: '#2b2b30', done: '#3ddc97', doneEdge: '#7be9b9', stale: '#ff8a1f', staleDark: '#a8540c', running: '#ff5f57', head: '#6aa8ff', tick: '#ececf1', text: '#ececf1', label: '#141416' };
 
   function FrameMeter(canvas, onSeek) {
     this.canvas = canvas; this.onSeek = onSeek;

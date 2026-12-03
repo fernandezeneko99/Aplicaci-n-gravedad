@@ -31,13 +31,17 @@
  </div>
 
  <section class="sim" aria-label="Simulación">
-  <button id="simulate" data-hint="Calcula la física en el área de trabajo y la escribe como fotogramas clave de Posición y Rotación. Ctrl/Cmd+Z la deshace."><img class="art" src="assets/bake.svg" alt=""><span class="bake-text"><strong id="simLabel">Simular</strong><span id="simState">Área de trabajo</span></span></button>
+  <div class="sim-head">
+   <label class="live" data-hint="En vivo: la física vive en expresiones dentro de cada capa, sin fotogramas clave, y se recalcula sola al mover o cambiar capas (como un motor de física). Apágalo para simular solo al pulsar."><input id="live" type="checkbox" role="switch" checked aria-label="Simulación en vivo"><span class="pill"><span></span></span><span class="live-text"><strong>En vivo</strong><small id="liveState">sin fotogramas clave</small></span></label>
+   <button id="simulate" data-hint="Calcula la física del área de trabajo ahora. En vivo la escribe como expresiones; si no, como fotogramas clave. Ctrl/Cmd+Z la deshace."><img class="art" src="assets/bake.svg" alt=""><span class="bake-text"><strong id="simLabel">Simular</strong><span id="simState">Área de trabajo</span></span></button>
+  </div>
   <div class="meter-box" data-hint="Medidor de fotogramas: verde = simulado, naranja rayado = la escena cambió después de simular, rojo = calculando. Las marcas blancas son choques. Clic o arrastra para mover el tiempo de After.">
    <canvas id="meter" height="44" aria-label="Medidor de fotogramas"></canvas>
    <div class="meter-labels"><span id="meterStart">0</span><span id="meterInfo"></span><span id="meterEnd">0</span></div>
   </div>
-  <div class="row">
-   <button id="clear" class="small" data-hint="Quita las claves de la simulación, los marcadores y las partículas generadas; las capas vuelven a su pose de partida.">Borrar simulación</button>
+  <div class="row three">
+   <button id="bake" class="small" data-hint="Hornear: convierte la simulación en fotogramas clave de Posición y Rotación (para retocarlos a mano o llevarlos a otro programa). Apaga En vivo.">Hornear claves</button>
+   <button id="clear" class="small" data-hint="Quita la simulación (expresiones o claves), los marcadores y las partículas generadas; las capas vuelven a su pose de partida.">Borrar</button>
    <button id="preview" class="small" aria-pressed="false" data-hint="Muestra en el panel la última simulación con sus contornos de colisión.">Vista previa</button>
   </div>
  </section>
@@ -88,8 +92,8 @@
   <ol class="section-body guide">
    <li><b>Elige capas</b> y pulsa <b>Dinámico</b> (caen) o <b>Fijo</b> (suelos, rampas). El contorno real se detecta solo.</li>
    <li><b>Ajusta</b> material, rebote o impulso en <i>Capas seleccionadas</i>, o en Controles de efectos de cada capa.</li>
-   <li><b>Simular</b> calcula el área de trabajo. El medidor muestra el avance; puedes cancelar en cualquier momento.</li>
-   <li><b>Cambia</b> lo que quieras: si el medidor se pone naranja, vuelve a simular. Ctrl/Cmd+Z deshace la simulación.</li>
+   <li>Con <b>En vivo</b> la física se calcula sola y vive en expresiones: sin fotogramas clave. Mueve o cambia capas y se recalcula al soltar.</li>
+   <li><b>Hornear claves</b> la convierte en fotogramas clave cuando quieras retocarla a mano. <b>Borrar</b> deja todo como estaba.</li>
   </ol>
  </details>
 

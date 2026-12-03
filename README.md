@@ -1,29 +1,35 @@
-# Gravedad 1.3 · física 2D nativa para After Effects
+# Gravedad 2.0 · motor de física 2D en vivo para After Effects
 
 Extensión (panel CEP) con **motor de física incluido**: no necesita plugins compilados, así que el mismo
-`Gravedad-1.4.1.zxp` funciona en **macOS y Windows** (After Effects 2022 o posterior, incluido After Effects 2027).
+`Gravedad-2.0.0.zxp` funciona en **macOS y Windows** (After Effects 2022 o posterior, incluido After Effects 2027).
 
-La física se calcula en el panel (Box2D vía [planck.js](https://github.com/piqnt/planck.js), MIT) y se escribe como
-**fotogramas clave de Posición y Rotación**: el resultado se reproduce al instante, se renderiza en cualquier equipo y
-se deshace con Ctrl/Cmd+Z.
+La física se calcula en el panel (Box2D vía [planck.js](https://github.com/piqnt/planck.js), MIT).
+
+**Novedad 2.0 · En vivo (activado por defecto):** la simulación no crea fotogramas clave. Vive en **expresiones**
+dentro de cada capa (Posición, Rotación y, en las partículas, Opacidad), con los datos incluidos en la propia
+expresión: viaja con el `.aep`, se renderiza igual en Mac y Windows (también en render farms) sin archivos externos,
+interpola entre fotogramas (el desenfoque de movimiento funciona) y **se recalcula sola** cuando mueves, giras o
+cambias una capa, un material, el mundo o el área de trabajo, como un motor de física. El valor de debajo de la
+expresión no se toca: es la pose de partida. **Hornear claves** la convierte en fotogramas clave cuando quieras
+retocarla a mano; **Borrar** deja cada capa exactamente como estaba.
 
 ## Instalar
 
 1. Si tienes **Gravedad Nativa 0.6.x**, desinstálala primero (usa otro identificador y quedaría un panel roto).
    La 0.5.0 se sustituye sola.
-2. Instala `Gravedad-1.4.1.zxp` con un instalador de ZXP (por ejemplo *ZXP Installer* de aescripts, gratuito), o con
+2. Instala `Gravedad-2.0.0.zxp` con un instalador de ZXP (por ejemplo *ZXP Installer* de aescripts, gratuito), o con
    el instalador de Adobe desde la terminal:
    - macOS:
      ```bash
-     "/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/MacOS/UnifiedPluginInstallerAgent" --install ~/Downloads/Gravedad-1.4.1.zxp
+     "/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/MacOS/UnifiedPluginInstallerAgent" --install ~/Downloads/Gravedad-2.0.0.zxp
      ```
    - Windows (PowerShell):
      ```bash
-     & "C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "$HOME\Downloads\Gravedad-1.4.1.zxp"
+     & "C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "$HOME\Downloads\Gravedad-2.0.0.zxp"
      ```
 3. Reinicia After Effects y abre **Ventana › Extensiones › Gravedad**.
 
-Instalación manual (alternativa): descomprime `Gravedad-1.4.1-carpeta.zip` y copia la carpeta `Gravedad` a
+Instalación manual (alternativa): descomprime `Gravedad-2.0.0-carpeta.zip` y copia la carpeta `Gravedad` a
 `~/Library/Application Support/Adobe/CEP/extensions/` (macOS) o `%APPDATA%\Adobe\CEP\extensions\` (Windows).
 
 ## Uso
@@ -35,8 +41,10 @@ Instalación manual (alternativa): descomprime `Gravedad-1.4.1-carpeta.zip` y co
 | **Fuerza** | Ventilador: gira la flecha para orientar. Alt+clic crea un atractor (intensidad negativa = repulsor). |
 | **Partículas** | Emisor que genera capas físicas a partir de las capas seleccionadas (varias = formas al azar, ideal para confeti). |
 | **Unir capas** | Pivote, barra rígida o muelle entre los puntos de anclaje. Con una sola capa, queda colgada de su anclaje (péndulo). |
-| **Simular** | Calcula el área de trabajo y escribe las claves. Vuelve a pulsar tras cualquier cambio. |
-| **Borrar simulación** | Devuelve las capas a su pose de partida y elimina las partículas generadas. |
+| **En vivo** | Interruptor (activado por defecto). La física se escribe como expresiones y se recalcula sola al cambiar la escena. Apagado, solo se simula al pulsar. |
+| **Simular** | Calcula el área de trabajo ahora (en vivo: expresiones; apagado: claves). |
+| **Hornear claves** | Convierte la simulación en fotogramas clave de Posición y Rotación editables y apaga En vivo. |
+| **Borrar** | Quita expresiones o claves de la simulación, devuelve las capas a su pose de partida y elimina las partículas generadas. |
 
 ### Medidor de fotogramas
 
@@ -87,7 +95,7 @@ npm test
 npm run build
 ```
 ```bash
-python3 tools/verify_zxp.py --strict dist/Gravedad-1.4.1.zxp
+python3 tools/verify_zxp.py --strict dist/Gravedad-2.0.0.zxp
 ```
 
 - `src/` es la extensión tal cual se empaqueta. `src/host/*.jsx` es ExtendScript (ES3, solo ASCII: `node tools/ascii-jsx.js`).

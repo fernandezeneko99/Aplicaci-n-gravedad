@@ -7,7 +7,7 @@ if (typeof JSON === 'undefined') $.evalFile(new File(new File($.fileName).parent
 $.evalFile(new File(new File($.fileName).parent.fsName + '/geometry.jsx'));
 
 var Gravedad = (function () {
-  var VERSION = '1.4.1';
+  var VERSION = '2.0.0';
   var TAG = { world: 'gravedad:mundo', force: 'gravedad:fuerza', emitter: 'gravedad:emisor', particle: 'gravedad:particula:', sample: 'gravedad-forma de ejemplo' };
   var N = {
     type: 'Gravedad \u00b7 Tipo', shape: 'Gravedad \u00b7 Forma', density: 'Gravedad \u00b7 Densidad', friction: 'Gravedad \u00b7 Fricci\u00f3n', bounce: 'Gravedad \u00b7 Rebote',
@@ -225,8 +225,8 @@ var Gravedad = (function () {
   // Comprobacion rapida para el modo en vivo: solo la huella de la escena frente a la de la ultima simulacion.
   function changed() {
     var c = comp(true), info = simInfo(c);
-    if (!info) return { comp: c.id, sim: false };
     var sig = readOnly(function () { return signature(c); });
+    if (!info) return { comp: c.id, sim: false, sig: sig };
     return { comp: c.id, sim: true, live: info.live, sig: sig, stale: sig !== info.sig || frameCount(c) !== info.frames || Math.abs(info.start - c.workAreaStart) > 1e-6 };
   }
   function selectionInfo(c) {
@@ -843,6 +843,15 @@ var Gravedad = (function () {
     res = res.res;
     return undo('Gravedad \u00b7 En vivo', function () {
       var written = 0, created = 0, reused = 0, problems = [], hadWorld = !!find(c, TAG.world), end = times[times.length - 1] + 1 / c.frameRate;
+      // Lo que se horneo antes (claves, padre quitado) vuelve a su estado original: en vivo solo hay expresiones.
+      var store = readStore(c), baked = false;
+      for (var sid in store.layers) {
+        if (!store.layers.hasOwnProperty(sid)) continue;
+        var sl = layerById(c, sid); baked = true;
+        if (!sl) { delete store.layers[sid]; continue; }
+        try { (function (x) { unlocked(x, function () { settleLayer(x, c, store, 'restore'); }); }(sl)); } catch (eS) { problems.push(sl.name + ': ' + eS.message); }
+      }
+      if (baked) writeStore(c, store);
       for (var id in res.bodies) {
         if (!res.bodies.hasOwnProperty(id)) continue;
         var rec = res.bodies[id], l = layerById(c, id);

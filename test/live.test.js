@@ -163,3 +163,29 @@ test('vivo: «changed» detecta al instante que se movió una capa, y vuelve a �
   await Pipeline.simulate(io(h, { live: false }));
   assert.strictEqual(ok(h.call('changed', {})).live, false, 'horneada ya no está en vivo');
 });
+
+// Regresión 2.0: pasar a vivo tras hornear dejaba las claves horneadas debajo de la expresión.
+test('vivo tras hornear: las claves horneadas se quitan, vuelven las del usuario y el padre', async () => {
+  const { h, c, ball, box } = await scene();
+  const holder = c.layers.addNull(); holder.name = 'Soporte'; holder.transform.position.setValue([100, 50]);
+  box.parent = holder;
+  ball.transform.opacity.setValueAtTime(0, 100); ball.transform.opacity.setValueAtTime(1, 40);
+  ball.transform.scale.setValueAtTime(0, [100, 100]); ball.transform.scale.setValueAtTime(2, [150, 150]);
+  await Pipeline.simulate(io(h, { live: false }));
+  assert.ok(ball.transform.position.numKeys > 20 && box.parent === null, 'horneado');
+  const out = await Pipeline.simulate(io(h));
+  assert.strictEqual(out.summary.live, true);
+  for (const l of [ball, box]) {
+    assert.strictEqual(l.transform.position.numKeys, 0, l.name + ' sin claves de posición');
+    assert.strictEqual(l.transform.rotation.numKeys, 0, l.name + ' sin claves de giro');
+    assert.ok(/Gravedad en vivo/.test(l.transform.position.expression), l.name + ' en vivo');
+  }
+  assert.strictEqual(box.parent, holder, 'vuelve el padre');
+  assert.strictEqual(ball.transform.opacity.numKeys, 2, 'claves del usuario intactas');
+  assert.strictEqual(ball.transform.scale.numKeys, 2);
+  // Con el padre de vuelta, la expresión sigue dando la posición simulada en coordenadas de la composición.
+  const rec = out.result.bodies[String(box.id)], k = rec.data.length / 3 - 1, t = c.workAreaStart + (rec.from + k) / c.frameRate;
+  const w = MockAE.apply(MockAE.world(holder, t), box.transform.position.valueAtTime(t));
+  near(w[0], rec.data[k * 3], 0.02, 'x final'); near(w[1], rec.data[k * 3 + 1], 0.02, 'y final');
+  assert.strictEqual(ok(h.call('changed')).stale, false);
+});

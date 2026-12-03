@@ -1,11 +1,11 @@
 /* Gravedad · panel. Orquesta After (host/gravedad.jsx), el motor (engine/*.js) y el medidor (meter.js). */
 (function () {
   'use strict';
-  var VERSION = '1.4.1';
+  var VERSION = '2.0.0';
   var $ = function (id) { return document.getElementById(id); };
   var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
   var deepInfo = null, busy = false, simulating = false, cancelRequested = false, simStarted = 0, last = null, summary = null, playing = false, raf = 0;
-  var CONTROLS = ['dynamic', 'fixed', 'force', 'particles', 'clear', 'environment', 'walls', 'join', 'jointType', 'preview'];
+  var CONTROLS = ['dynamic', 'fixed', 'force', 'particles', 'clear', 'bake', 'live', 'environment', 'walls', 'join', 'jointType', 'preview'];
   var MATERIALS = [
     { name: 'Goma', density: 1.1, friction: 0.9, bounce: 0.7 }, { name: 'Pelota', density: 0.4, friction: 0.6, bounce: 0.88 },
     { name: 'Madera', density: 0.7, friction: 0.5, bounce: 0.25 }, { name: 'Metal', density: 7.8, friction: 0.35, bounce: 0.1 },
@@ -137,7 +137,8 @@
     if (!simulating) {
       meter.set({ frames: c.frames, first: first, simulated: sim ? Math.min(sim.frames, c.frames) : 0, stale: stale, running: null });
       var pending = data.pendingTypes || [];
-      $('simState').textContent = pending.length ? 'Tipo cambiado en ' + pending.join(', ') + ': se aplica al simular o borrar' : !sim ? 'Área de trabajo · ' + plural(c.frames, 'fotograma', 'fotogramas') : stale ? 'Desactualizada: la escena cambió, vuelve a simular' : 'Simulada a las ' + sim.date + ' · al día';
+      $('simState').textContent = pending.length ? 'Tipo cambiado en ' + pending.join(', ') + ': se aplica al simular o borrar' : !sim ? 'Área de trabajo · ' + plural(c.frames, 'fotograma', 'fotogramas') : stale ? (isLive() ? 'Cambios en la escena: recalculando en vivo…' : 'Desactualizada: la escena cambió, vuelve a simular') : (sim.live ? 'En vivo · ' : 'Simulada a las ') + sim.date + ' · al día';
+      $('liveState').textContent = !isLive() ? 'apagado · simula al pulsar' : sim && sim.live ? 'expresiones · sin claves' : sim ? 'claves horneadas' : 'sin fotogramas clave';
       $('simulate').classList.toggle('done', !!sim && !stale);
       $('simulate').classList.toggle('stale', stale);
       $('meterInfo').textContent = secs(c.duration) + ' · ' + plural(c.frames, 'fotograma', 'fotogramas');
@@ -238,17 +239,36 @@
   $('walls').onchange = function () { worldChange({ walls: this.checked }, this.checked ? 'Paredes · el suelo y los lados de la composición contienen los objetos.' : 'Sin paredes · los objetos pueden salir de la composición.'); };
   $('clear').onclick = function () {
     run(async function () {
-      var d = await call('clear'); paint(d); last = null; showViewer(false); meter.set({ contacts: [] });
+      var d = await call('clear'); paint(d); last = null; holdLive = true; showViewer(false); meter.set({ contacts: [] });
       if (d.legacy && d.legacy.length) warnings(['Sin datos para distinguir sus claves de las tuyas (versión anterior, capa duplicada o nulo de mundo borrado); no se han tocado: ' + d.legacy.join(', ') + '. Usa Ctrl/Cmd+Z o bórralas a mano.']);
       status(d.cleared || d.removed ? 'Simulación borrada: ' + plural(d.cleared, 'capa', 'capas') + ' en su pose de partida' + (d.removed ? ' y ' + plural(d.removed, 'partícula eliminada', 'partículas eliminadas') : '') + '.' : 'No había simulación que borrar.', 'ok');
     });
   };
 
-  var SIM_HINT = 'Calcula la física en el área de trabajo y la escribe como fotogramas clave de Posición y Rotación. Ctrl/Cmd+Z la deshace.';
+  var SIM_HINT = 'Calcula la física del área de trabajo ahora. En vivo la escribe como expresiones; si no, como fotogramas clave. Ctrl/Cmd+Z la deshace.';
+  function isLive() { return $('live').checked; }
   $('simulate').onclick = function () {
     // Un doble clic en Simular no debe cancelar la simulación que acaba de empezar.
     if (simulating) { if (Date.now() - simStarted > 500) { cancelRequested = true; $('simLabel').textContent = 'Cancelando…'; } return; }
+    simulate({ live: isLive() });
+  };
+  $('bake').onclick = function () {
     if (busy) return;
+    // Hornear deja claves editables: el modo en vivo se apaga para no reescribirlas solo.
+    $('live').checked = false; saveLive();
+    simulate({ live: false, bake: true });
+  };
+  function saveLive() { try { localStorage.setItem('gravedad.live', isLive() ? '1' : '0'); } catch (e) {} }
+  try { if (localStorage.getItem('gravedad.live') === '0') $('live').checked = false; } catch (e) {}
+  if (env && env.live !== undefined) $('live').checked = !!env.live;
+  $('live').onchange = function () {
+    saveLive(); autoFailed = '';
+    if (summary) paint(summary);
+    status(isLive() ? 'En vivo · la física se recalcula sola al cambiar la escena, sin fotogramas clave.' : 'En vivo apagado · pulsa Simular para calcular la física.', 'ok');
+  };
+  function simulate(opt) {
+    if (busy) return;
+    var auto = !!opt.auto, done = false;
     simulating = true; cancelRequested = false; simStarted = Date.now();
     $('simulate').classList.add('running'); $('simulate').classList.remove('done', 'stale');
     $('simLabel').textContent = 'Cancelar'; $('simulate').setAttribute('data-hint', 'Detiene el cálculo sin tocar las capas.');
@@ -261,6 +281,7 @@
         writeText: function (n, t) { return env.writeText(n, t); },
         cancelled: function () { return cancelRequested; },
         maxFramesPerSlice: env.maxFramesPerSlice,
+        live: !!opt.live,
         progress: function (f, msg, info) {
           info = info || {};
           if (info.phase === 'simular') {
@@ -279,11 +300,16 @@
       simulating = false;
       paint(s);
       meter.set({ contacts: out.scene.world.markers ? contacts : [] });
-      status('Simulado en ' + secs(st.seconds) + ' (' + num(st.frames / Math.max(0.001, st.seconds)) + ' fps) · ' + plural(s.written, 'capa animada', 'capas animadas') + (s.created ? ' · ' + plural(s.created, 'partícula', 'partículas') : '') + (s.keys ? ' · ' + num(s.keys) + ' claves' : '') + '. Reproduce la composición; Ctrl/Cmd+Z lo deshace.', 'ok');
+      autoFailed = '';
+      if (opt.live) status((auto ? 'En vivo · recalculado en ' : 'En vivo · simulado en ') + secs(st.seconds) + ' · ' + plural(s.written, 'capa', 'capas') + (s.created ? ' · ' + plural(s.created, 'partícula nueva', 'partículas nuevas') : '') + ' · sin fotogramas clave. Mueve o cambia capas y se recalcula sola.', 'ok');
+      else status((opt.bake ? 'Horneado en ' : 'Simulado en ') + secs(st.seconds) + ' (' + num(st.frames / Math.max(0.001, st.seconds)) + ' fps) · ' + plural(s.written, 'capa animada', 'capas animadas') + (s.created ? ' · ' + plural(s.created, 'partícula', 'partículas') : '') + (s.keys ? ' · ' + num(s.keys) + ' claves' : '') + '. Reproduce la composición; Ctrl/Cmd+Z lo deshace.', 'ok');
       setupViewer(out);
+      done = true;
     }).then(function () {
+      if (auto && !done) autoFailed = autoSig;
       simulating = false; cancelRequested = false;
       $('simulate').classList.remove('running'); $('simLabel').textContent = 'Simular';
+      autoSig = ''; autoSeen = 0;
       $('simulate').setAttribute('data-hint', SIM_HINT);
       meter.set({ running: null });
       return refresh(false, true);
@@ -297,7 +323,7 @@
     clearTimeout(bodiesTimer);
     bodiesTimer = setTimeout(function () {
       var v = pendingBodies; pendingBodies = {};
-      call('bodies', { values: v }).then(function (d) { paint(d); status('Ajustado en ' + plural(d.changed, 'capa', 'capas') + '. Vuelve a simular para ver el cambio.', 'ok'); }).catch(function (e) { status(e.message, 'error'); });
+      call('bodies', { values: v }).then(function (d) { paint(d); status('Ajustado en ' + plural(d.changed, 'capa', 'capas') + (isLive() ? '. Se recalcula en vivo.' : '. Vuelve a simular para ver el cambio.'), 'ok'); }).catch(function (e) { status(e.message, 'error'); });
     }, now ? 0 : 280);
   }
   MATERIALS.forEach(function (m, i) {
@@ -453,7 +479,7 @@
       paintedSeq = mySeq;
       render(d);
       // Solo se sustituye el mensaje al empezar, al pedirlo o si el anterior era «abre una composición».
-      if (loud || first || noComp) status(!(d.dynamic + d.fixed + d.emitters) ? 'Selecciona capas y pulsa Dinámico o Fijo.' : d.sim && d.sim.stale ? 'La escena cambió desde la última simulación: pulsa Simular para actualizarla.' : d.sim ? 'Simulación al día.' : 'Listo para simular.');
+      if (loud || first || noComp) status(!(d.dynamic + d.fixed + d.emitters) ? 'Selecciona capas y pulsa Dinámico o Fijo.' : d.sim && d.sim.stale ? (isLive() ? 'La escena cambió: recalculando en vivo.' : 'La escena cambió desde la última simulación: pulsa Simular para actualizarla.') : d.sim ? 'Simulación al día.' : 'Listo para simular.');
       noComp = false;
     } catch (e) {
       if (mySeq < paintedSeq) return;
@@ -472,7 +498,29 @@
       var deep = Date.now() - lastDeep > deepEvery;
       if (key !== lastTick || deep) { lastTick = key; await refresh(false, deep); }
       else if (t && summary && summary.comp.id === t.comp) meter.set({ playhead: frameOf(t.time, summary.comp) });
+      if (t && isLive() && !busy) await liveCheck();
     } catch (e) {} finally { ticking = false; }
+  }
+  // En vivo: si la escena cambió (capa movida, material, mundo, área de trabajo...) se espera a que la firma quede quieta
+  // un momento (soltar el ratón) y se recalcula sola. Una simulación fallida no se repite hasta que algo cambie.
+  var autoSig = '', autoSeen = 0, autoFailed = '', lastLiveCheck = 0, holdLive = false;
+  async function liveCheck() {
+    var now = Date.now();
+    if (now - lastLiveCheck < (env.liveEvery || 450)) return;
+    lastLiveCheck = now;
+    var c = await call('changed');
+    if (!c || busy || !isLive()) return;
+    var bodies = summary ? summary.dynamic + summary.emitters : 0;
+    // Sin simulación previa solo arranca si hay algo que mover; una horneada se convierte a vivo al encender En vivo.
+    var need = c.sim ? c.stale || !c.live : bodies > 0;
+    var sig = c.comp + '|' + c.sig + '|' + bodies;
+    // Tras Borrar no se vuelve a simular sola hasta que la escena cambie.
+    if (holdLive) { holdLive = false; if (!c.sim) { autoFailed = sig; return; } }
+    if (!need) { autoSig = ''; return; }
+    if (sig === autoFailed) return;
+    if (sig !== autoSig) { autoSig = sig; autoSeen = now; return; }
+    if (now - autoSeen < (env.liveSettle || 400)) return;
+    simulate({ live: true, auto: true });
   }
 
   $('version').textContent = VERSION;

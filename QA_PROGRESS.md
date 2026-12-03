@@ -410,6 +410,26 @@ frente a 3,3–3,6 s) y bajar el tope de corrección por iteración a 1–4 px (
   Lote 3 encontró B7 (uniones imposibles teletransportan cuerpos), corregido con limitador y 3 regresiones. Lote 4 definitivo
   sobre el código final: 12 700 escenas, 0 fallos. `npm test` 314/314; paquete 1.3.0 verificado.
 
+- Sesión 5 (1.4.1 → 2.0.0): **modo En vivo**. La simulación se escribe como expresiones con los datos dentro (sin
+  fotogramas clave ni archivos externos: igual en Mac y Windows, viaja con el `.aep`), interpola entre fotogramas,
+  mantiene la pose fuera del tramo, convierte a coordenadas del padre, y las partículas reutilizan sus capas (ranuras)
+  al re-simular. El panel sondea `changed` y re-simula solo cuando la huella de la escena cambia y queda quieta ~0,4 s;
+  tras Borrar no relanza hasta que algo cambie; una simulación automática fallida no se repite con la misma huella.
+  **Hornear claves** usa la ruta de claves anterior. Encontrado y corregido: pasar a vivo tras hornear dejaba las claves
+  horneadas debajo de la expresión (regresión en `live.test.js`, falla con el código anterior: 100 claves). Estética
+  nueva (oscura, plana, un acento). Pruebas nuevas: `live.test.js` (9) y panel «en vivo» (1).
+  **Límite honesto:** no es un plugin C++ nativo (no hay SDK de After ni compiladores de Mac/Windows aquí); el cálculo
+  sigue en el panel y After solo evalúa las expresiones. Nada verificado en After real.
+
+## Resultados por capa de verificación (2.0.0)
+
+| Capa | Qué | Resultado | Dónde |
+|---|---|---|---|
+| Modelo de After | Modo en vivo en el modelo (expresiones evaluadas por el mock con `time`, `value`, `parent.fromComp`) | `live.test.js` 9/9 | Contenedor Linux, Node 22 |
+| Modelo de After + panel | `npm test` completo (incluye auto re-simulación, hornear, volver a vivo, borrar sin relanzar) | 355/355 | Contenedor Linux, Chromium de Playwright |
+| Empaquetado | `dist/Gravedad-2.0.0.zxp` (165 KB, 28 archivos firmados) | Firma válida; contenido idéntico a `src/`; panel desde el `.zxp` extraído 10/10 | `verify_zxp.py --strict`, `diff -r`, `GRAVEDAD_SRC` |
+| After Effects real | Evaluación de las expresiones, rendimiento con muchas capas, Deshacer de «Gravedad · En vivo» | **Nada verificado** | — |
+
 ## Resultados por capa de verificación (1.4.0 / 1.4.1)
 
 | Capa | Qué | Resultado | Dónde |
@@ -458,6 +478,10 @@ emojis, capa con remapeo de tiempo.
 
 ## Selección corta para After Effects real (por impacto, de mayor a menor)
 
+0. **2.0 En vivo (lo primero):** Dinámico sobre una bola y Fijo sobre una rampa → la bola cae sin pulsar Simular y sin
+   claves; mover la rampa → se recalcula al soltar; reproducir con desenfoque de movimiento; guardar, reabrir en el otro
+   sistema (Mac ↔ Windows) y renderizar; 100 partículas: tiempo de reproducción/RAM previa; Hornear claves; Borrar.
+
 1. **AE-8 pasos 1–3** (Dinámico → Fijo a mitad → Dinámico): es el flujo con más lógica propia (congelar, recuperar claves,
    desplegable de Controles de efectos) y el modelo no puede probar `setPropertyParameters` real.
 2. **AE-4** Deshacer/Rehacer tras Simular, Fijo y Borrar: el modelo hace instantáneas; After real agrupa por
@@ -472,7 +496,7 @@ emojis, capa con remapeo de tiempo.
 
 ## Siguiente acción
 
-1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-1.4.1.zxp` sobre una instalación con 1.3.0 o anterior
+1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-2.0.0.zxp` sobre una instalación con 1.3.0 o anterior
    (mismo id `com.eneko.gravedad`) en macOS y Windows con ZXP Installer, comprobar que el panel abre desde
    Ventana › Extensiones › Gravedad y ejecutar la selección corta de arriba y después AE-1 … AE-8 en AE 2022, 2025 y 2027. Anotar aquí cada resultado.
 2. Mientras tanto (ejecutable aquí): casos abiertos por orden de frecuencia (fallos conocidos re-ejecutados con 1.4.1):
