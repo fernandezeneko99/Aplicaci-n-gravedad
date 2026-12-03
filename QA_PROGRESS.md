@@ -17,11 +17,17 @@ Documento vivo de calidad. Al retomar: leer «Siguiente acción», contrastar co
 
 | Elemento | Declarado | Verificado aquí | Pendiente |
 |---|---|---|---|
-| After Effects | 2022 (22.0) o posterior (`manifest.xml`) | Modelo simulado del DOM de scripting | Probar panel instalado en AE 2022, 2024 y 2025 |
-| CEP / CSXS | 11.0 | Chromium (Playwright) con CEP simulado | Carga real en CEP 11/12 |
+| After Effects | 2022 (22.0) a 99.9 (`manifest.xml`), incluye **2027 (27.x)** | Modelo simulado del DOM de scripting; `test/compat.test.js` (rango 22–28, sin números de comando de menú ni `app.version`) | Probar panel instalado en AE 2022, 2025 y **2027** |
+| CEP / CSXS | 11.0 mínimo | Chromium (Playwright) con CEP simulado | Carga real en CEP 11/12 y en el CEP de AE 2027 |
 | macOS | Sí (paquete sin binarios) | — | Instalación con ZXP Installer y UPIA |
 | Windows | Sí (paquete sin binarios) | — | Instalación con ZXP Installer y UPIA |
 | Instalación | `.zxp` firmado (autofirmado) y carpeta | Firma verificada (lxml + cryptography), mimetype primero | Actualizar desde 0.5.0 (`com.eneko.gravedad`) en AE real |
+
+After Effects 2027 (27.0, noviembre de 2026), según lo publicado: sigue cargando extensiones CEP; Adobe anuncia CEP
+desactivado por defecto en diciembre de 2028 y su retirada desde diciembre de 2029; los plugins UXP están en beta (27.1)
+con disponibilidad general prevista para el 2.º trimestre de 2027. Gravedad no usa nada propio de una versión concreta:
+capas 3D (incluidos modelos 3D) se rechazan con aviso, el texto y las imágenes se leen con `sourceRectAtTime` y
+`saveFrameToPng`. Plan a medio plazo: versión UXP del panel antes de diciembre de 2028 (el motor es JS puro y se reutiliza).
 
 ## Reglas de comportamiento definidas (F1)
 
@@ -450,7 +456,7 @@ emojis, capa con remapeo de tiempo.
 
 1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-1.4.0.zxp` sobre una instalación con 1.3.0 o anterior
    (mismo id `com.eneko.gravedad`) en macOS y Windows con ZXP Installer, comprobar que el panel abre desde
-   Ventana › Extensiones › Gravedad y ejecutar la selección corta de arriba y después AE-1 … AE-8 en AE 2022, 2024 y 2025. Anotar aquí cada resultado.
+   Ventana › Extensiones › Gravedad y ejecutar la selección corta de arriba y después AE-1 … AE-8 en AE 2022, 2025 y 2027. Anotar aquí cada resultado.
 2. Mientras tanto (ejecutable aquí): casos abiertos por orden de frecuencia en la megabatería: presión con relaciones de
    masa altas (`colchon` 109, `letras` 61, P2), partículas apretadas contra paredes finas (33) y bordes de `capasAE` con
    escala no uniforme o Bézier en cúspide (17). Repetir con `node tools/battery/run.js --suite mega --family colchon --seed N`
