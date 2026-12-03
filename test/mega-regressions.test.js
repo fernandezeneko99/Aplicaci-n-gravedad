@@ -236,3 +236,22 @@ test('M24 · «:» diminuta: una caja por punto, cada una dentro de su punto', (
     assert.ok(Math.abs(cy) > 4, 'centro de la pieza en y = ' + cy.toFixed(2));
   }
 });
+
+// M25: colchón 1122 (megabatería): un cuerpo 150× más denso cae sobre una cama de formas irregulares y letras. Con las
+// iteraciones de Box2D por defecto (8 de velocidad, 3 de posición) dejaba dos cuerpos de la cama 18 px uno dentro de otro
+// (tolerable: 9,9 px). Con 12/10, menos de la tolerancia.
+test('M25 · cuerpo muy pesado sobre una cama irregular: la cama no se aplasta (≤ 9,9 px)', () => {
+  const scene = fixture('colchon-1122.json'), res = Sim.run(JSON.parse(JSON.stringify(scene)));
+  let worst = 0, where = '';
+  const ids = scene.bodies.map((b) => b.id).filter((id) => res.bodies[id]);
+  const ps = {}; for (const b of scene.bodies) ps[b.id] = L.pieces(b.shape);
+  // Desde la mitad (ya asentada; el impacto del principio tiene su propia tolerancia en la batería).
+  for (let k = Math.floor(scene.frames / 2); k < scene.frames; k++) {
+    const placed = {}; for (const id of ids) { const f = L.frameOf(res.bodies[id], k); if (f) placed[id] = L.place(ps[id], f[0], f[1], f[2]); }
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const a = placed[ids[i]], b = placed[ids[j]]; if (!a || !b) continue;
+      const p = L.bodyPenetration(a, b); if (p > worst) { worst = p; where = ids[i] + '↔' + ids[j] + ' fot. ' + k; }
+    }
+  }
+  assert.ok(worst <= 9.88, 'hundimiento ' + worst.toFixed(2) + ' px (' + where + ')');
+});

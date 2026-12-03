@@ -1,12 +1,12 @@
 {
  "family": "duplicados",
  "seed": 23,
- "engine": "c5a16d63f1237bde",
+ "engine": "d83b75911256fed2",
  "fails": [
   {
    "check": "penetración",
    "expected": "≤ 4.25 px",
-   "observed": "copia1↔copia2 7.13 px",
+   "observed": "copia1↔copia2 7.15 px",
    "frame": 40
   }
  ],

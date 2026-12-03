@@ -27,6 +27,7 @@
   // piezas, partículas) casi todas las vecinas se solapaban y se mantenían miles de contactos vacíos. Con 1 px: montones
   // de 100 letras ×2,2 más rápidos y el mismo resultado en la batería (el movimiento rápido ya lo cubre aabbMultiplier).
   planck.Settings.aabbExtension = 1 / PPM;
+  var VEL_ITERS = 12, POS_ITERS = 10;
   var SKIN = 0.01 * PPM;   // polygonRadius de Box2D (0,01 m) en píxeles
 
   // ---------- Geometría ----------
@@ -679,7 +680,9 @@
     var sub = Math.max(2, Math.ceil(hz / fps)), dt = dtFrame / sub, vmax = speedLimit(scene, pending, fps) / PPM, governed = {};
     // Cuerpos que empiezan solapados: Box2D los separa hasta 0,2 m por subpaso, así que a más calidad más violento era el
     // «salto» (hasta 14000 px/s medidos). Se limita la corrección a 800 px/s, sea cual sea la calidad. Pilas: sin cambios.
-    planck.Settings.maxLinearCorrection = Math.min(0.2, 800 / PPM * dt);
+    // El tope de planck es por iteración: se reparte entre las POS_ITERS iteraciones con la misma cuenta que con las 3 de
+    // antes (si no, con 10 una cadena de cuerpos solapados al 90 % salía a 10 000 px/s).
+    planck.Settings.maxLinearCorrection = Math.min(0.2, 800 / PPM * dt) * 3 / POS_ITERS;
     var g = (w.gravity === undefined ? 980 : w.gravity) / PPM, ga = rad(w.gravityAngle || 0);
     var world = new planck.World({ gravity: Vec2(-Math.sin(ga) * g, Math.cos(ga) * g) });
     var drag = Math.max(0, w.airDrag || 0), out = { frames: frames, fps: fps, bodies: {}, particles: [], contacts: {}, warnings: warnings };
@@ -1008,7 +1011,11 @@
         drive(k);
         guardTunneling();
         current = k + 1;
-        for (var s = 0; s < sub; s++) { applyForces(k); remember(); stepId++; world.step(dt, 8, 3); settleBounces(); govern(); }
+        // Iteraciones del solucionador: 12 de velocidad y 10 de posición (Box2D trae 8 y 3). Con 3 de posición, un cuerpo
+        // pesado sobre una cama de formas irregulares la dejaba hundida hasta el doble de lo tolerable (colchón 1122: 18 px);
+        // con 12/10 los fallos de presión de la megabatería bajan de 109 a 29 y las escenas grandes no se ralentizan (los
+        // cuerpos se asientan antes y duermen). Con 16 o más de velocidad, 500 cuerpos tardaban casi el doble.
+        for (var s = 0; s < sub; s++) { applyForces(k); remember(); stepId++; world.step(dt, VEL_ITERS, POS_ITERS); settleBounces(); govern(); }
         for (i = 0; i < live.length; i++) {
           var q = live[i].body.getPosition();
           if (!isFinite(q.x) || !isFinite(q.y)) throw Error('La simulación se volvió inestable. Revisa tamaños y fuerzas extremas.');

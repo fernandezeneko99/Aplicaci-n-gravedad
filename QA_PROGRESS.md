@@ -318,6 +318,7 @@ Objetivo: 1 000 000 de escenas con todas las formas y tipos de capa. Cada famili
 | **M21** | «/» de 14 px y 0,4 px de grosor | Cae y se apoya | Desaparece de la simulación (aviso «sin forma»; 26 escenas `rebote`) | Demasiado fina para trocearla: ninguna pieza | Caja orientada (eje principal, ≥ 1 px) por contorno, sin agujeros (M24: «:» diminuta, una caja por punto) | M21, M24 |
 | **M22** | Aro de trazo simétrico con rebote 1 | Gira alrededor de su centro | Centro de masas a 15 px del centro; sube 18 px por encima de donde salió | **Fallo de planck.js 1.0.0**: `PolygonShape.computeMass` calculaba la y del centro de masas con la x (`t.y=e.x+i.y`). Afectaba a centro de masas e inercia de toda pieza no centrada (letras, formas compuestas) | Parche de una línea en `src/engine/planck.min.js` (documentado en su cabecera) | M22 |
 | **M23** | Trazo con rebote 1 que toca el suelo con dos piezas a la vez | Nunca más alto | +1,4 % de energía en el subpaso del bote | El tope de energía por contacto se tomaba en el paso de impacto (TOI), ya con la gravedad del subpaso | Al final de cada subpaso, un cuerpo que ha rebotado contra algo fijo (sin uniones, fuerzas ni otros cuerpos móviles tocándolo) no acaba con más energía mecánica que al empezar | M23 |
+| **M25** | Cuerpo 150× más denso sobre una cama de formas irregulares y letras (`colchon` 1122) | ≤ 9,9 px de hundimiento | 18,1 px | Box2D por defecto: 8 iteraciones de velocidad y 3 de posición por subpaso | 12 de velocidad y 10 de posición; el tope de corrección de B5 (800 px/s) se reparte entre las iteraciones (si no, cadenas de cuerpos solapados al 90 % salían a 10 000 px/s). 16+ de velocidad duplicaban el tiempo con 500 cuerpos | M25 |
 
 Herramienta: `--summary` borraba el progreso guardado si cambiaba la huella del motor (lo hizo durante la 1.ª pasada al subir
 la versión en `gravedad.jsx`; el proceso conservaba todo en memoria y el resumen final salió completo). Ahora solo lee.
@@ -362,6 +363,19 @@ Lectura honesta: `rebote` queda resuelto del todo y las partículas bajan a meno
 misma magnitud). En `colchon` la penetración mediana es 1,22× lo tolerado (antes 1,19×) y la peor baja de 6,9× a 2,6×.
 Son los casos abiertos de abajo (presión con relaciones de masa altas), no fallos nuevos.
 
+### Sesión 4 (1.4.1): iteraciones del solucionador (M25)
+
+| Prueba | 1.4.0 (8/3) | 1.4.1 (12/10, tope repartido) |
+|---|---|---|
+| 256 fallos de la pasada definitiva, re-ejecutados | 256 | **107** (`colchon` 109 → 34, `letras` 68 → 34) |
+| 19 900 escenas nuevas (semillas 2 000 000+, 9 familias) | 9 | 6 |
+| Batería estándar (lote 6, 12 700) | 3 | 3 (otros tres caóticos), determinismo 1 270/1 270 |
+| `superpuestos` 0–499 | 0 | 0 (con 12/10 sin repartir el tope: 4) |
+| Tiempo (500 cuerpos / 400 partículas, 300 fot.) | 4,1 / 3,8 s | 3,7 / 4,0 s (igual, dentro del ruido) |
+
+Descartado tras medir: 16 o 20 iteraciones de velocidad (menos fallos de colchón, 17–21, pero 500 cuerpos tardan 6–6,8 s
+frente a 3,3–3,6 s) y bajar el tope de corrección por iteración a 1–4 px (no cambia nada).
+
 ### Casos abiertos
 
 - **P2** (`qa/battery/abiertos/P2-colchon-5006.json`): con trazos gruesos (cajas solapadas en las uniones), un cuerpo
@@ -396,15 +410,15 @@ Son los casos abiertos de abajo (presión con relaciones de masa altas), no fall
   Lote 3 encontró B7 (uniones imposibles teletransportan cuerpos), corregido con limitador y 3 regresiones. Lote 4 definitivo
   sobre el código final: 12 700 escenas, 0 fallos. `npm test` 314/314; paquete 1.3.0 verificado.
 
-## Resultados por capa de verificación (1.4.0)
+## Resultados por capa de verificación (1.4.0 / 1.4.1)
 
 | Capa | Qué | Resultado | Dónde |
 |---|---|---|---|
 | Motor | Megabatería: 1 000 000 de escenas distintas en 9 familias (letras, PNG con alfa, capas de After, precomposiciones, máscaras, partículas con formas y letras, rebote, colchón, límites, energía) | 256 con fallo (0,026 %), todos en casos abiertos; determinismo 7 500/7 500; 0 excepciones | Contenedor Linux, Node 22 |
 | Motor | Batería estándar (lote 5) | 12 700 escenas, 3 fallos caóticos (ver lote 5); determinismo 1 270/1 270; estrés 12/12 | ídem |
-| Modelo de After | `npm test` | 341/341 | Contenedor Linux, Chromium de Playwright |
-| Empaquetado | `dist/Gravedad-1.4.0.zxp` (165 KB, 28 archivos firmados) | Firma válida; motor, planck parcheado y host idénticos al código final | `python3 tools/verify_zxp.py --strict`, comparación byte a byte |
-| Paquete | Panel ejecutado desde el `.zxp` extraído | 13/13 pruebas de panel | `GRAVEDAD_SRC=<extraído> node --test test/panel.test.js` |
+| Modelo de After | `npm test` (incluye `compat`: rango de After 22–28) | 345/345 (1.4.1) | Contenedor Linux, Chromium de Playwright |
+| Empaquetado | `dist/Gravedad-1.4.1.zxp` (161 KB, 28 archivos firmados) | Firma válida; motor, planck parcheado, host, panel y manifiesto idénticos al código final | `python3 tools/verify_zxp.py --strict`, comparación byte a byte |
+| Paquete | Panel ejecutado desde el `.zxp` extraído | 9/9 pruebas de panel (1.4.1) | `GRAVEDAD_SRC=<extraído> node --test test/panel.test.js` |
 | After Effects real | Instalación, panel, AE-1 … AE-8 | **Nada verificado** (no hay After en este entorno) | Ver procedimientos y selección corta |
 
 - Sesión 3 (1.3.0 → 1.4.0): megabatería de 1 000 000 de escenas (`--suite mega`, 9 familias). La 1.ª pasada encontró
@@ -412,6 +426,10 @@ Son los casos abiertos de abajo (presión con relaciones de masa altas), no fall
   todas corregidas con regresión que falla con el motor anterior. Pasada definitiva: 256 fallos (0,026 %, antes 344),
   todos en casos abiertos. Lote 5 de la batería estándar: 3 fallos caóticos (oráculo de `duplicados` corregido).
   Rendimiento: −38/−44 % en escenas grandes, +0,14 s en escenas pequeñas. `npm test` 341/341; paquete 1.4.0 verificado.
+
+- Sesión 4 (1.4.0 → 1.4.1): compatibilidad con After Effects 2027 revisada (manifiesto 22–99.9, CEP sigue en AE 27;
+  prueba `compat`). M25: iteraciones del solucionador 12/10 con el tope de corrección repartido; fallos conocidos 256 → 107,
+  escenas nuevas 9 → 6, mismo tiempo. `npm test` 345/345; paquete 1.4.1 verificado.
 
 ## Resultados por capa de verificación (1.3.0)
 
@@ -454,10 +472,10 @@ emojis, capa con remapeo de tiempo.
 
 ## Siguiente acción
 
-1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-1.4.0.zxp` sobre una instalación con 1.3.0 o anterior
+1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-1.4.1.zxp` sobre una instalación con 1.3.0 o anterior
    (mismo id `com.eneko.gravedad`) en macOS y Windows con ZXP Installer, comprobar que el panel abre desde
    Ventana › Extensiones › Gravedad y ejecutar la selección corta de arriba y después AE-1 … AE-8 en AE 2022, 2025 y 2027. Anotar aquí cada resultado.
-2. Mientras tanto (ejecutable aquí): casos abiertos por orden de frecuencia en la megabatería: presión con relaciones de
-   masa altas (`colchon` 109, `letras` 61, P2), partículas apretadas contra paredes finas (33) y bordes de `capasAE` con
+2. Mientras tanto (ejecutable aquí): casos abiertos por orden de frecuencia (fallos conocidos re-ejecutados con 1.4.1):
+   presión con relaciones de masa altas (`colchon` 34, `letras` 27, P2), partículas apretadas contra paredes finas (33) y bordes de `capasAE` con
    escala no uniforme o Bézier en cúspide (17). Repetir con `node tools/battery/run.js --suite mega --family colchon --seed N`
    sobre las semillas de `qa/battery/mega-final/fallos/`.

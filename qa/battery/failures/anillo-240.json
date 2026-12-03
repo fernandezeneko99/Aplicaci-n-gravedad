@@ -1,12 +1,12 @@
 {
  "family": "anillo",
  "seed": 240,
- "engine": "c5a16d63f1237bde",
+ "engine": "d83b75911256fed2",
  "fails": [
   {
    "check": "anillo cerrado",
    "expected": "partículas a menos de 349.8 px del centro",
-   "observed": "una a 359.7 px (fuera del anillo)",
+   "observed": "una a 360.1 px (fuera del anillo)",
    "frame": 27
   }
  ],
