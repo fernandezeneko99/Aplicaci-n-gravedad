@@ -39,7 +39,7 @@ Instalación manual (alternativa): descomprime `Gravedad-2.0.0-carpeta.zip` y co
 | **Dinámico** | Las capas seleccionadas caen y chocan. El contorno se detecta solo: formas (incluidas cóncavas), máscaras, texto, PNG/PSD con alfa, vídeo y precomposiciones. Un trazo sin relleno es un recipiente hueco. |
 | **Fijo** | Suelos, rampas, recipientes. Si la capa está animada, empuja a los demás siguiendo su animación. |
 | **Fuerza** | Ventilador: gira la flecha para orientar. Alt+clic crea un atractor (intensidad negativa = repulsor). |
-| **Partículas** | Emisor que genera capas físicas a partir de las capas seleccionadas (varias = formas al azar, ideal para confeti). |
+| **Partículas** | Emisor que genera capas físicas a partir de las capas seleccionadas (varias = formas al azar, ideal para confeti). Ritmo, máximo, velocidad, dispersión, vida, tamaño y su variación, giro, desvanecer, **crecer al nacer** y **encoger al morir** (segundos; solo visual, el choque usa el tamaño completo). |
 | **Unir capas** | Pivote, barra rígida o muelle entre los puntos de anclaje. Con una sola capa, queda colgada de su anclaje (péndulo). |
 | **En vivo** | Interruptor (activado por defecto). La física se escribe como expresiones y se recalcula sola al cambiar la escena. Apagado, solo se simula al pulsar. |
 | **Simular** | Calcula el área de trabajo ahora (en vivo: expresiones; apagado: claves). |

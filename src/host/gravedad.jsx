@@ -13,7 +13,7 @@ var Gravedad = (function () {
     type: 'Gravedad \u00b7 Tipo', shape: 'Gravedad \u00b7 Forma', density: 'Gravedad \u00b7 Densidad', friction: 'Gravedad \u00b7 Fricci\u00f3n', bounce: 'Gravedad \u00b7 Rebote',
     gravity: 'Gravedad \u00b7 Gravedad', angle: 'Gravedad \u00b7 Direcci\u00f3n', floor: 'Gravedad \u00b7 Suelo', sides: 'Gravedad \u00b7 Lados', ceiling: 'Gravedad \u00b7 Techo', drag: 'Gravedad \u00b7 Resistencia del aire', quality: 'Gravedad \u00b7 Calidad',
     forceType: 'Gravedad \u00b7 Tipo de fuerza', strength: 'Gravedad \u00b7 Intensidad', range: 'Gravedad \u00b7 Alcance', forceAll: 'Gravedad \u00b7 A todas las capas', forceOnly: 'Gravedad \u00b7 Solo a la capa',
-    template: 'Gravedad \u00b7 Capa de part\u00edcula', rate: 'Gravedad \u00b7 Ritmo', max: 'Gravedad \u00b7 M\u00e1ximo', speed: 'Gravedad \u00b7 Velocidad', spread: 'Gravedad \u00b7 Dispersi\u00f3n', width: 'Gravedad \u00b7 Anchura', life: 'Gravedad \u00b7 Vida', size: 'Gravedad \u00b7 Tama\u00f1o', sizeVar: 'Gravedad \u00b7 Variaci\u00f3n de tama\u00f1o', spin: 'Gravedad \u00b7 Giro', seed: 'Gravedad \u00b7 Semilla', fade: 'Gravedad \u00b7 Desvanecer',
+    template: 'Gravedad \u00b7 Capa de part\u00edcula', rate: 'Gravedad \u00b7 Ritmo', max: 'Gravedad \u00b7 M\u00e1ximo', speed: 'Gravedad \u00b7 Velocidad', spread: 'Gravedad \u00b7 Dispersi\u00f3n', width: 'Gravedad \u00b7 Anchura', life: 'Gravedad \u00b7 Vida', size: 'Gravedad \u00b7 Tama\u00f1o', sizeVar: 'Gravedad \u00b7 Variaci\u00f3n de tama\u00f1o', spin: 'Gravedad \u00b7 Giro', seed: 'Gravedad \u00b7 Semilla', fade: 'Gravedad \u00b7 Desvanecer', grow: 'Gravedad \u00b7 Crecer al nacer', shrink: 'Gravedad \u00b7 Encoger al morir',
     impulse: 'Gravedad \u00b7 Impulso', impulseAngle: 'Gravedad \u00b7 Direcci\u00f3n del impulso', spinStart: 'Gravedad \u00b7 Giro inicial',
     joint: 'Gravedad \u00b7 Uni\u00f3n', jointTo: 'Gravedad \u00b7 Unida a', stiffness: 'Gravedad \u00b7 Rigidez del muelle', damping: 'Gravedad \u00b7 Amortiguaci\u00f3n',
     markers: 'Gravedad \u00b7 Marcadores al chocar'
@@ -483,6 +483,8 @@ var Gravedad = (function () {
       addControl(l, 'ADBE Slider Control', N.sizeVar, 30);
       addControl(l, 'ADBE Slider Control', N.spin, 90);
       addControl(l, 'ADBE Slider Control', N.fade, 0.3);
+      addControl(l, 'ADBE Slider Control', N.grow, 0);
+      addControl(l, 'ADBE Slider Control', N.shrink, 0);
       addControl(l, 'ADBE Slider Control', N.seed, 1);
       for (t = 0; t < chosen.length; t++) (function (tl) { unlocked(tl, function () { tl.enabled = false; }); }(chosen[t]));
       select(c, [l]);
@@ -659,7 +661,7 @@ var Gravedad = (function () {
       if (!tpls.length) { scene.problems.push(l.name + ': elige la capa de part\u00edcula en Controles de efectos.'); continue; }
       try {
         var span2 = spanOf(l, c, frames), e = { id: String(l.id), name: l.name, templates: [], from: span2.spawn, to: span2.despawn < frames ? span2.despawn : null,
-          max: Math.max(0, Math.min(2000, Math.round(read(l, N.max, 100)))), lifetime: Math.max(0, read(l, N.life, 0)), fade: Math.max(0, read(l, N.fade, 0)), size: Math.max(0.01, read(l, N.size, 100) / 100), sizeVariation: Math.max(0, Math.min(0.95, read(l, N.sizeVar, 30) / 100)),
+          max: Math.max(0, Math.min(2000, Math.round(read(l, N.max, 100)))), lifetime: Math.max(0, read(l, N.life, 0)), fade: Math.max(0, read(l, N.fade, 0)), grow: Math.max(0, read(l, N.grow, 0)), shrink: Math.max(0, read(l, N.shrink, 0)), size: Math.max(0.01, read(l, N.size, 100) / 100), sizeVariation: Math.max(0, Math.min(0.95, read(l, N.sizeVar, 30) / 100)),
           spin: Math.abs(read(l, N.spin, 90)), randomRotation: true, seed: Math.max(1, Math.round(read(l, N.seed, 1))), speedVariation: 0.15, material: material(tpls[0]), track: [] };
         for (var ti = 0; ti < tpls.length; ti++) {
           var tpl = tpls[ti];
@@ -767,6 +769,26 @@ var Gravedad = (function () {
   }
   function addMarker(l, t) { var m = l.property('ADBE Marker'); if (m) m.setValueAtTime(t, new MarkerValue(MARK)); }
   // Desvanecimiento al final de la vida de la particula (Opacidad).
+  // Horneado del tamano segun la vida: claves de Escala (multiplicadas sobre la escala de la particula).
+  function sizeOverLife(l, p, e, times) {
+    var grow = e.grow || 0, ends = p.to !== null && p.to !== undefined, shrink = ends ? e.shrink || 0 : 0;
+    if (!grow && !shrink) return;
+    var S = l.property('ADBE Transform Group').property('ADBE Scale'), s = S.valueAtTime(times[p.from], false);
+    var mul = function (m) { return s.length === 3 ? [s[0] * m, s[1] * m, s[2]] : [s[0] * m, s[1] * m]; };
+    var birth = times[p.from], end = ends ? times[p.to] : null, last = end !== null ? end : birth + grow;
+    // La misma funcion que la expresion en vivo (minimo de dos rampas): exacta con sus puntos de quiebre.
+    var m = function (t) { var v = 1; if (grow && t < birth + grow) v = Math.max(0, (t - birth) / grow); if (shrink && t > end - shrink) v = Math.min(v, Math.max(0, (end - t) / shrink)); return v; };
+    var ts = [birth, last];
+    if (grow) ts.push(birth + grow);
+    if (shrink) ts.push(end - shrink);
+    if (grow && shrink) ts.push((birth * shrink + end * grow) / (grow + shrink));
+    ts.sort(function (a, b) { return a - b; });
+    var keys = [];
+    for (var k = 0; k < ts.length; k++) { var t = ts[k]; if (t < birth - 1e-9 || t > last + 1e-9) continue; if (keys.length && t - keys[keys.length - 1][0] < 1e-6) continue; keys.push([t, m(t)]); }
+    if (S.expressionEnabled) S.expressionEnabled = false;
+    while (S.numKeys) S.removeKey(S.numKeys);
+    for (var i = 0; i < keys.length; i++) S.setValueAtTime(keys[i][0], mul(keys[i][1]));
+  }
   function fadeOut(l, p, fade, times, c) {
     var O = l.property('ADBE Transform Group').property('ADBE Opacity');
     if (!fade || p.to === null || p.to === undefined) return;
@@ -786,6 +808,8 @@ var Gravedad = (function () {
   // Por la cabecera, este activa o no: After desactiva la expresion que rechaza y tambien hay que poder quitarla.
   function isLive(p) { try { return !!p && p.canSetExpression && String(p.expression).indexOf(LIVE) === 0; } catch (e) { return false; } }
   function num(v) { var r = Math.round(v * 100) / 100; return String(r === 0 ? 0 : r); }
+  // Instantes (segundos) con mas precision: 1/30 s redondeado a centesimas se desplazaria medio fotograma.
+  function numT(v) { var r = Math.round(v * 1e5) / 1e5; return String(r === 0 ? 0 : r); }
   function previousExpression(p) {
     if (isLive(p)) { var m = /^\/\/ Gravedad en vivo[^\n]*\n\/\/ antes:([^\n]*)/.exec(String(p.expression)); return m ? decodeURIComponent(m[1]) : ''; }
     try { return p.expressionEnabled && p.expression !== '' ? '1' + p.expression : (p.expression !== '' ? '0' + p.expression : ''); } catch (e) { return ''; }
@@ -814,7 +838,7 @@ var Gravedad = (function () {
     return true;
   }
   function liveProps(l) {
-    var tr = l.property('ADBE Transform Group'), out = [tr.property('ADBE Rotate Z'), tr.property('ADBE Opacity')], P = tr.property('ADBE Position');
+    var tr = l.property('ADBE Transform Group'), out = [tr.property('ADBE Rotate Z'), tr.property('ADBE Opacity'), tr.property('ADBE Scale')], P = tr.property('ADBE Position');
     if (P.dimensionsSeparated) { out.push(tr.property('ADBE Position_0'), tr.property('ADBE Position_1')); } else out.push(P);
     return out;
   }
@@ -822,10 +846,11 @@ var Gravedad = (function () {
   // rec: {from, data:[x,y,a,...]} en coordenadas de la composicion; rot0: rotacion propia de la capa en el primer
   // fotograma (los angulos de la simulacion son relativos al primero).
   // Todo o nada por capa: si una propiedad falla, la capa vuelve a como estaba.
-  function writeLive(l, c, rec, fade) {
-    try { writeLiveProps(l, c, rec, fade); } catch (e) { try { unLiveLayer(l); } catch (e2) {} throw e; }
+  // life (solo particulas): {birth, end, fade, grow, shrink} en segundos; end null = vive hasta el final.
+  function writeLive(l, c, rec, life) {
+    try { writeLiveProps(l, c, rec, life); } catch (e) { try { unLiveLayer(l); } catch (e2) {} throw e; }
   }
-  function writeLiveProps(l, c, rec, fade) {
+  function writeLiveProps(l, c, rec, life) {
     var n = rec.data.length / 3, xy = [], ang = [], i;
     for (i = 0; i < n; i++) { xy.push(num(rec.data[i * 3]), num(rec.data[i * 3 + 1])); ang.push(num(rec.data[i * 3 + 2] - rec.data[2])); }
     var tr = l.property('ADBE Transform Group'), P = tr.property('ADBE Position'), R = tr.property('ADBE Rotate Z');
@@ -836,9 +861,17 @@ var Gravedad = (function () {
       setLive(tr.property('ADBE Position_1'), point + 'q[1]');
     } else setLive(P, point + 'value.length>2?[q[0],q[1],value[2]]:[q[0],q[1]]');
     setLive(R, frameLookup(c.workAreaStart, c.frameRate, rec.from, ang, 1) + 'value+d[i]+(d[j]-d[i])*u');
-    var O = tr.property('ADBE Opacity');
-    if (fade && fade.end !== null && fade.end !== undefined) setLive(O, 'var e=' + num(fade.end) + ',g=' + num(Math.max(1e-3, fade.length)) + ';time>e-g?value*Math.max(0,Math.min(1,(e-time)/g)):value');
+    var O = tr.property('ADBE Opacity'), S = tr.property('ADBE Scale'), ends = !!life && life.end !== null && life.end !== undefined;
+    if (ends && life.fade) setLive(O, 'var e=' + numT(life.end) + ',g=' + numT(Math.max(1e-3, life.fade)) + ';time>e-g?value*Math.max(0,Math.min(1,(e-time)/g)):value');
     else unLive(O);
+    // Tamano segun la vida (como en un sistema de particulas): crece al nacer y encoge al morir. Solo visual.
+    var grow = life ? life.grow || 0 : 0, shrink = ends ? life.shrink || 0 : 0;
+    if (grow || shrink) {
+      var sc = 'var m=1;\n';
+      if (grow) sc += 'var a=' + numT(life.birth) + ',g=' + numT(Math.max(1e-3, grow)) + ';if(time<a+g)m=Math.max(0,(time-a)/g);\n';
+      if (shrink) sc += 'var e=' + numT(life.end) + ',h=' + numT(Math.max(1e-3, shrink)) + ';if(time>e-h)m=Math.min(m,Math.max(0,(e-time)/h));\n';
+      setLive(S, sc + 'value.length>2?[value[0]*m,value[1]*m,value[2]]:[value[0]*m,value[1]*m]');
+    } else unLive(S);
   }
   // Capas de particula reutilizables: la misma capa sirve a la misma particula (emisor, plantilla, orden) en cada
   // simulacion; solo se crean las que faltan y se quitan las que sobran.
@@ -896,7 +929,7 @@ var Gravedad = (function () {
         // Giro de la particula = el de la plantilla + lo que gira respecto a su pose de partida.
         neutral(tr.property('ADBE Rotate Z'), rotationGuess(tpl, times[p.from]) + p.data[2] - info.angle);
         var fadeEnd = p.to !== null && p.to !== undefined ? times[p.to] : null;
-        writeLive(dup, c, p, e2.fade && fadeEnd !== null ? { end: fadeEnd, length: e2.fade } : null);
+        writeLive(dup, c, p, { birth: times[p.from], end: fadeEnd, fade: e2.fade || 0, grow: e2.grow || 0, shrink: e2.shrink || 0 });
         try {
           dup.inPoint = Math.max(tpl.inPoint, times[p.from]);
           dup.outPoint = fadeEnd !== null ? Math.min(Math.max(fadeEnd, dup.inPoint + c.frameDuration), tpl.outPoint) : tpl.outPoint;
@@ -984,6 +1017,7 @@ var Gravedad = (function () {
         // Rotacion de la capa = la de la plantilla + lo que gira la particula respecto a la pose de la plantilla.
         writeMotion(dup, c, p, rT + p.data[2] - info.angle, times);
         fadeOut(dup, p, e2.fade, times, c);
+        sizeOverLife(dup, p, e2, times);
         try {
           if (times[p.from] > dup.inPoint) dup.inPoint = times[p.from];
           if (p.to !== null && p.to !== undefined && times[p.to] < dup.outPoint) dup.outPoint = times[p.to];

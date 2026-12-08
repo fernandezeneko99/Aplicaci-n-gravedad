@@ -231,3 +231,40 @@ test('vivo: una expresión que After rechaza se retira y se avisa', async () => 
     assert.ok(/Gravedad en vivo/.test(box.transform.position.expression), 'la caja sí');
   } finally { MockAE.rejectExpressions = null; }
 });
+
+// Tamaño según la vida (Crecer al nacer / Encoger al morir): en vivo con expresión y horneado con claves, misma curva.
+test('partículas: crecer al nacer y encoger al morir, iguales en vivo y horneadas', async () => {
+  const run = async (live, frameRate) => {
+    const h = createHost(HOST); const c = h.project.items.addComp('Vida', 1280, 720, 1, 4, frameRate); h.project.activeItem = c;
+    shape(c, 'Suelo', 'rect', [1200, 40], [640, 700]); sel(c, [c.layer(1)]); ok(h.call('assign', { mode: 'fixed' }));
+    ok(h.call('particles'));
+    const em = c._layers.find((l) => l.comment === 'gravedad:emisor'), fx = em.property('ADBE Effect Parade');
+    const set = (n, v) => { fx.property('Gravedad · ' + n).property(1)._value = v; };
+    set('Máximo', 8); set('Vida', 1); set('Desvanecer', 0); set('Crecer al nacer', 0.2); set('Encoger al morir', 0.3);
+    const out = await Pipeline.simulate(io(h, { live }));
+    const parts = c._layers.filter((l) => String(l.comment).indexOf('gravedad:particula:') === 0);
+    assert.ok(parts.length >= 4, 'partículas: ' + parts.length);
+    return { c, out, parts };
+  };
+  for (const fps of [25, 30]) {
+    const a = await run(true, fps), b = await run(false, fps);
+    assert.strictEqual(a.out.result.particles.length, b.out.result.particles.length);
+    for (const p of a.out.result.particles) {
+      const name = ' · ' + (p.index < 10 ? '00' : p.index < 100 ? '0' : '') + p.index;
+      const la = a.parts.find((l) => l.name.endsWith(name)), lb = b.parts.find((l) => l.name.endsWith(name));
+      const Sa = la.transform.scale, birth = p.from / fps, full = Sa.valueAtTime(birth, true)[0];
+      assert.ok(/Gravedad en vivo/.test(Sa.expression) && Sa.numKeys === 0, 'en vivo: expresión de escala sin claves');
+      assert.ok(lb.transform.scale.numKeys >= 2 && !/Gravedad en vivo/.test(lb.transform.scale.expression), 'horneado: claves');
+      near(Sa.valueAtTime(birth)[0], 0, 0.01, 'nace con tamaño 0');
+      near(Sa.valueAtTime(birth + 0.1)[0], full / 2, 0.01, 'a mitad de crecer');
+      if (p.to !== null && p.to !== undefined) {
+        const end = p.to / fps;
+        near(Sa.valueAtTime(end)[0], 0, 0.01, 'muere con tamaño 0');
+        if (end - birth > 0.6) near(Sa.valueAtTime((birth + end) / 2)[0], full, 1e-6, 'tamaño completo a mitad de vida');
+      }
+      // Horneado = en vivo en cualquier instante de su vida.
+      const last = p.to !== null && p.to !== undefined ? p.to / fps : birth + 1;
+      for (let t = birth; t <= last; t += 0.013) near(lb.transform.scale.valueAtTime(t)[0], Sa.valueAtTime(t)[0], 0.02, 'horneado ≈ vivo t=' + t.toFixed(3));
+    }
+  }
+});

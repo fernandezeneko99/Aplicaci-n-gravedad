@@ -83,7 +83,7 @@
       bodies[b.id] = trim(result.bodies[b.id]);
       if (result.contacts && result.contacts[b.id]) contacts[b.id] = result.contacts[b.id];
     });
-    (host.emitters || []).forEach(function (e) { emitters[e.id] = { fade: e.fade || 0, templates: e.templates.map(function (t) { return { id: t.id, angle: t.templatePose.a }; }) }; });
+    (host.emitters || []).forEach(function (e) { emitters[e.id] = { fade: e.fade || 0, grow: e.grow || 0, shrink: e.shrink || 0, templates: e.templates.map(function (t) { return { id: t.id, angle: t.templatePose.a }; }) }; });
     return { compId: host.compId, frames: host.frames, bodies: bodies, particles: result.particles.map(trim), emitters: emitters, contacts: contacts, markers: !!(host.world && host.world.markers) };
   }
 
