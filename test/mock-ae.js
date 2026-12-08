@@ -52,8 +52,20 @@ class Property extends PropertyBase {
     if (this.expressionEnabled && !preExpression && String(this.expression).indexOf('// Gravedad en vivo') === 0) return this._evalLive(t);
     return this._raw(t);
   }
+  // Como After: el error de la última evaluación de la expresión ('' si no hay o funcionó).
+  get expressionError() {
+    if (String(this.expression).indexOf('// Gravedad en vivo') !== 0) return '';
+    if (!this.expressionEnabled) return this._lastError || '';
+    const layer = this._ownerLayer(), c = layer && layer.containingComp;
+    try { this._liveSrc = null; this._evalLive(c ? c.time : 0); return ''; } catch (e) { this.expressionEnabled = false; this._lastError = String(e.message || e); return this._lastError; }
+  }
   _ownerLayer() { let g = this; while (g && g.parentProperty) g = g.parentProperty; return g ? g._layer : null; }
   _evalLive(t) {
+    if (this._liveSrc !== this.expression) {
+      // Proyecto con el motor heredado (ExtendScript, ECMAScript 3): la expresión debe ser ES3 o After la rechaza.
+      if (MockAE.project && MockAE.project.expressionEngine === 'extendscript') require('acorn').parse(this.expression, { ecmaVersion: 3, allowReserved: false });
+      if (MockAE.rejectExpressions && MockAE.rejectExpressions.test(this.expression)) throw Error('Error de expresión simulado');
+    }
     if (this._liveSrc !== this.expression) { this._liveSrc = this.expression; this._liveFn = new Function('time', 'value', 'hasParent', 'parent', '__src', 'return eval(__src);'); MockAE.stats.liveCompiles = (MockAE.stats.liveCompiles || 0) + 1; }
     const layer = this._ownerLayer(), par = layer && layer._parent;
     const parent = par ? { fromComp: (p) => MockAE.apply(MockAE.invert(MockAE.world(par, t)), p) } : null;
@@ -309,7 +321,7 @@ function createHost(hostDir, reuse) {
   if (reuse) return makeContext(hostDir, reuse.project, reuse.app);
   nextId = 1; MockAE.undoStack = [];
   MockAE.stats = { setValuesAtTimes: 0, pngs: 0, undoOpen: 0, undoGroups: [] };
-  const project = { _items: [], get numItems() { return this._items.length; }, item(i) { return this._items[i - 1]; }, itemByID(id) { const it = this._items.find((x) => x.id === id); if (!it) throw Error('no existe'); return it; }, activeItem: null,
+  const project = { expressionEngine: 'javascript-1.0', _items: [], get numItems() { return this._items.length; }, item(i) { return this._items[i - 1]; }, itemByID(id) { const it = this._items.find((x) => x.id === id); if (!it) throw Error('no existe'); return it; }, activeItem: null,
     items: { addComp(name, w, h, pa, dur, fps) { const c = new CompItem(name, w, h, pa, dur, fps); project._items.push(c); return c; }, addFolder(name) { const f = new FolderItem(name); project._items.push(f); return f; } } };
   MockAE.project = project;
   const app = {

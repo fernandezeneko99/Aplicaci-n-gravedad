@@ -498,17 +498,22 @@
       var deep = Date.now() - lastDeep > deepEvery;
       if (key !== lastTick || deep) { lastTick = key; await refresh(false, deep); }
       else if (t && summary && summary.comp.id === t.comp) meter.set({ playhead: frameOf(t.time, summary.comp) });
-      if (t && isLive() && !busy) await liveCheck();
+      // Mientras el tiempo avanza (reproduciendo o arrastrando el cabezal) no se pregunta: After va ocupado y la escena
+      // no cambia por eso. Se comprueba al parar.
+      var moving = t && lastTime !== null && t.time !== lastTime; lastTime = t ? t.time : null;
+      if (t && isLive() && !busy && !moving) await liveCheck();
     } catch (e) {} finally { ticking = false; }
   }
   // En vivo: si la escena cambió (capa movida, material, mundo, área de trabajo...) se espera a que la firma quede quieta
   // un momento (soltar el ratón) y se recalcula sola. Una simulación fallida no se repite hasta que algo cambie.
-  var autoSig = '', autoSeen = 0, autoFailed = '', lastLiveCheck = 0, holdLive = false;
+  var autoSig = '', autoSeen = 0, autoFailed = '', lastLiveCheck = 0, holdLive = false, lastTime = null, liveCost = 0;
   async function liveCheck() {
     var now = Date.now();
-    if (now - lastLiveCheck < (env.liveEvery || 450)) return;
+    // Escenas grandes: la comprobación cuesta más en After, así que se espacia (como mucho ~1/8 del tiempo ocupado).
+    if (now - lastLiveCheck < Math.max(env.liveEvery || 450, liveCost * 8)) return;
     lastLiveCheck = now;
     var c = await call('changed');
+    liveCost = Date.now() - now; now = Date.now();
     if (!c || busy || !isLive()) return;
     var bodies = summary ? summary.dynamic + summary.emitters : 0;
     // Sin simulación previa solo arranca si hay algo que mover; una horneada se convierte a vivo al encender En vivo.

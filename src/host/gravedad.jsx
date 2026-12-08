@@ -783,7 +783,8 @@ var Gravedad = (function () {
   // visor cambia ese valor y el panel vuelve a simular. Si la propiedad ya tenia una expresion, se guarda codificada en
   // la primera linea y Borrar la devuelve.
   var LIVE = '// Gravedad en vivo';
-  function isLive(p) { try { return !!p && p.canSetExpression && p.expressionEnabled && String(p.expression).indexOf(LIVE) === 0; } catch (e) { return false; } }
+  // Por la cabecera, este activa o no: After desactiva la expresion que rechaza y tambien hay que poder quitarla.
+  function isLive(p) { try { return !!p && p.canSetExpression && String(p.expression).indexOf(LIVE) === 0; } catch (e) { return false; } }
   function num(v) { var r = Math.round(v * 100) / 100; return String(r === 0 ? 0 : r); }
   function previousExpression(p) {
     if (isLive(p)) { var m = /^\/\/ Gravedad en vivo[^\n]*\n\/\/ antes:([^\n]*)/.exec(String(p.expression)); return m ? decodeURIComponent(m[1]) : ''; }
@@ -800,6 +801,10 @@ var Gravedad = (function () {
     var kept = previousExpression(p);
     p.expression = header(kept) + body;
     if (!p.expressionEnabled) p.expressionEnabled = true;
+    // After evalua la expresion al asignarla; si la rechaza (y la desactiva) se avisa en lugar de dejarla rota.
+    var err = '';
+    try { err = String(p.expressionError || ''); } catch (e) {}
+    if (err) throw Error('After rechaz\u00f3 la expresi\u00f3n de ' + p.name + ' (' + err + ')');
   }
   function unLive(p) {
     if (!isLive(p)) return false;
@@ -816,7 +821,11 @@ var Gravedad = (function () {
   function unLiveLayer(l) { var n = 0, ps = liveProps(l); for (var i = 0; i < ps.length; i++) if (unLive(ps[i])) n++; return n; }
   // rec: {from, data:[x,y,a,...]} en coordenadas de la composicion; rot0: rotacion propia de la capa en el primer
   // fotograma (los angulos de la simulacion son relativos al primero).
+  // Todo o nada por capa: si una propiedad falla, la capa vuelve a como estaba.
   function writeLive(l, c, rec, fade) {
+    try { writeLiveProps(l, c, rec, fade); } catch (e) { try { unLiveLayer(l); } catch (e2) {} throw e; }
+  }
+  function writeLiveProps(l, c, rec, fade) {
     var n = rec.data.length / 3, xy = [], ang = [], i;
     for (i = 0; i < n; i++) { xy.push(num(rec.data[i * 3]), num(rec.data[i * 3 + 1])); ang.push(num(rec.data[i * 3 + 2] - rec.data[2])); }
     var tr = l.property('ADBE Transform Group'), P = tr.property('ADBE Position'), R = tr.property('ADBE Rotate Z');

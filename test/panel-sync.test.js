@@ -11,7 +11,7 @@ const Raster = require('../src/engine/raster.js');
 const SRC = process.env.GRAVEDAD_SRC || path.join(__dirname, '..', 'src');
 const ELLIPSE = 'ADBE Vector Shape - Ellipse', RECT = 'ADBE Vector Shape - Rect';
 
-async function open(h) {
+async function open(h, live) {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 380, height: 1100 } });
   const errors = [], calls = [];
@@ -24,13 +24,13 @@ async function open(h) {
   await page.addInitScript((d) => {
     // Retención controlada: si __holdNext coincide con la llamada, la respuesta queda guardada hasta __release().
     window.__held = [];
-    window.__gravedadTestEnv = { root: '/ext', tempDir: d, live: false, readAlpha: (j) => window.__readAlpha(j), writeText: (n, t) => window.__writeText(n, t),
+    window.__gravedadTestEnv = { root: '/ext', tempDir: d.dir, live: d.live, liveEvery: 100, liveSettle: 150, readAlpha: (j) => window.__readAlpha(j), writeText: (n, t) => window.__writeText(n, t),
       evalScript: (s) => window.__hostEval(s).then((r) => {
         if (window.__holdNext && window.__holdNext.test(s)) { window.__holdNext = null; return new Promise((res) => { window.__held.push(() => res(r)); }); }
         return r;
       }) };
     window.__release = () => { const f = window.__held.shift(); if (f) f(); return !!f; };
-  }, dir);
+  }, { dir, live: !!live });
   await page.goto('file://' + path.join(SRC, 'index.html'));
   return { browser, page, errors, calls };
 }
@@ -128,6 +128,33 @@ test('sincronía · un clic en Simular con el puntero quieto inicia una sola sim
     await page.click('#simulate'); await page.waitForSelector('#status.error');
     await page.waitForTimeout(600);
     assert.match(await text(page, '#status'), /No hay cuerpos/);
+    assert.deepStrictEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+// En vivo: mientras se reproduce la composición (el tiempo avanza) el panel no pregunta a After si la escena cambió;
+// al parar vuelve a comprobarlo y recalcula si hace falta.
+test('sincronía · en vivo no se sondea «changed» durante la reproducción', { timeout: 60000 }, async () => {
+  const h = createHost(path.join(SRC, 'host')); const { c, add } = comp(h, 'Escena'); h.project.activeItem = c;
+  const ball = add('Bola', ELLIPSE, [80, 80], [600, 100]), floor = add('Suelo', RECT, [900, 40], [640, 600]);
+  floor.selected = true; h.call('assign', { mode: 'fixed' }); floor.selected = false; ball.selected = true; h.call('assign', { mode: 'dynamic' }); ball.selected = false;
+  const { browser, page, errors, calls } = await open(h, true);
+  const count = (m) => calls.filter((x) => x === m).length;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  try {
+    await page.waitForFunction(() => /En vivo · (simulado|recalculado)/.test(document.getElementById('status').textContent), null, { timeout: 20000 });
+    await sleep(500);
+    const before = count('changed');
+    assert.ok(before > 0);
+    // Reproducción: el tiempo avanza un fotograma cada 40 ms durante 2 s.
+    for (let i = 0; i < 50; i++) { c.time = (c.time + 0.04) % 3; await sleep(40); }
+    const during = count('changed') - before;
+    assert.ok(during <= 1, 'llamadas a changed reproduciendo: ' + during);
+    // Al parar, se vuelve a comprobar y un cambio se recalcula.
+    const expr = ball.transform.position.expression;
+    floor.transform.rotation.setValue(15);
+    const t0 = Date.now();
+    while (ball.transform.position.expression === expr) { if (Date.now() - t0 > 10000) throw Error('no recalculó al parar'); await sleep(50); }
     assert.deepStrictEqual(errors, []);
   } finally { await browser.close(); }
 });

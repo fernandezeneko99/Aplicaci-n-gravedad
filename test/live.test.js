@@ -189,3 +189,45 @@ test('vivo tras hornear: las claves horneadas se quitan, vuelven las del usuario
   near(w[0], rec.data[k * 3], 0.02, 'x final'); near(w[1], rec.data[k * 3 + 1], 0.02, 'y final');
   assert.strictEqual(ok(h.call('changed')).stale, false);
 });
+
+// Proyectos con el motor de expresiones heredado (ExtendScript, ECMAScript 3), el de los proyectos antiguos:
+// todas las variantes de expresión que escribe Gravedad deben ser ES3 (el mock las analiza con acorn ES3).
+test('vivo: todas las expresiones son ES3 y funcionan con el motor heredado de After', async () => {
+  const { h, c, floor, ball, box } = await scene();
+  h.project.expressionEngine = 'extendscript';
+  const sep = shape(c, 'Separada', 'rect', [40, 40], [400, 150]), str = sep.property('ADBE Transform Group');
+  str.property('ADBE Position').dimensionsSeparated = true; str.property('ADBE Position_0').setValue(400); str.property('ADBE Position_1').setValue(150);
+  const nul = c.layers.addNull(); nul.transform.position.setValue([80, 40]); box.parent = nul;
+  sel(c, [sep]); ok(h.call('assign', { mode: 'dynamic' }));
+  sel(c, [ball]); ok(h.call('particles'));
+  const em = c._layers.find((l) => l.comment === 'gravedad:emisor'), fx = em.property('ADBE Effect Parade');
+  fx.property('Gravedad · Máximo').property(1)._value = 6; fx.property('Gravedad · Vida').property(1)._value = 1; fx.property('Gravedad · Desvanecer').property(1)._value = 0.3;
+  const out = await Pipeline.simulate(io(h));
+  assert.deepStrictEqual(out.summary.problems, []);
+  let checked = 0;
+  for (const l of c._layers) for (const k of ['ADBE Position', 'ADBE Position_0', 'ADBE Position_1', 'ADBE Rotate Z', 'ADBE Opacity']) {
+    const p = l.property('ADBE Transform Group').property(k);
+    if (!p || !/^\/\/ Gravedad en vivo/.test(p.expression)) continue;
+    assert.strictEqual(p.expressionError, '', l.name + ' ' + k);
+    for (let t = -0.5; t < 4.5; t += 0.37) p.valueAtTime(t);
+    checked++;
+  }
+  assert.ok(checked >= 10, 'expresiones comprobadas: ' + checked);
+});
+
+// Si After rechaza una expresión (error al evaluarla), la capa no se queda con una expresión rota y desactivada:
+// se deja como estaba y el panel lo avisa.
+test('vivo: una expresión que After rechaza se retira y se avisa', async () => {
+  const { h, c, ball, box } = await scene();
+  ball.transform.rotation.expression = 'wiggle(1, 5)'; ball.transform.rotation.expressionEnabled = true;
+  MockAE.rejectExpressions = new RegExp('d=\\[' + 600 + ',100,');
+  try {
+    const out = await Pipeline.simulate(io(h));
+    assert.strictEqual(out.summary.written, 1, 'solo la caja');
+    assert.ok(out.warnings.some((w) => /Bola/.test(w) && /expresi/.test(w)), JSON.stringify(out.warnings));
+    for (const k of ['ADBE Position', 'ADBE Rotate Z']) assert.ok(!/Gravedad en vivo/.test(ball.property('ADBE Transform Group').property(k).expression), 'bola sin expresión de Gravedad: ' + k);
+    assert.strictEqual(ball.transform.rotation.expression, 'wiggle(1, 5)', 'vuelve la expresión del usuario');
+    assert.strictEqual(ball.transform.rotation.expressionEnabled, true);
+    assert.ok(/Gravedad en vivo/.test(box.transform.position.expression), 'la caja sí');
+  } finally { MockAE.rejectExpressions = null; }
+});
