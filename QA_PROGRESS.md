@@ -421,6 +421,23 @@ frente a 3,3–3,6 s) y bajar el tope de corrección por iteración a 1–4 px (
   **Límite honesto:** no es un plugin C++ nativo (no hay SDK de After ni compiladores de Mac/Windows aquí); el cálculo
   sigue en el panel y After solo evalúa las expresiones. Nada verificado en After real.
 
+- Sesión 6 (2.0.0 → 2.1.0): revisión de riesgos del modo En vivo en After real.
+  - **Deshacer atrapado** (encontrado y corregido): con la re-simulación automática, Ctrl/Cmd+Z quitaba «Gravedad · En
+    vivo», la escena quedaba desactualizada y el panel volvía a simular al instante: no se podía deshacer el propio cambio.
+    Ahora el panel detecta que la simulación guardada cambió sin escribirla él y espera a un cambio real. Prueba de panel
+    con Deshacer real del modelo (falla con el código anterior).
+  - **Expresión rechazada por After** (corregido): After desactiva una expresión que no puede evaluar; ahora se lee
+    `expressionError`, la capa vuelve entera a como estaba (todo o nada) y se avisa. Antes quedaba una expresión rota y
+    desactivada que Borrar no reconocía (exigía que estuviera activa). Regresión en `live.test.js`.
+  - **Motor de expresiones heredado** (ExtendScript, ES3, el de proyectos antiguos): todas las variantes de expresión
+    (posición, dimensiones separadas, padre, rotación, opacidad, escala) se analizan con acorn ES3 y se evalúan: bien.
+  - **Sondeo**: sin llamadas a After mientras se reproduce (prueba: antes 4 llamadas en 2 s, ahora 0) e intervalo
+    proporcional al coste de la comprobación.
+  - **Tamaño de las expresiones** medido: 5 KB por capa (10 s a 30 fps), 25 KB (30 s a 60 fps). No hay límite documentado
+    por Adobe; se deja sin comprimir (comprimir obligaría a recorrer la tabla en cada fotograma).
+  - Nuevo: partículas con **Crecer al nacer** y **Encoger al morir** (en vivo y horneado con la misma curva, 25 y 30 fps).
+  - `npm test` 360/360; `Gravedad-2.1.0.zxp` firma válida, idéntico a `src/`, panel desde el paquete 16/16.
+
 ## Resultados por capa de verificación (2.0.0)
 
 | Capa | Qué | Resultado | Dónde |
@@ -481,6 +498,8 @@ emojis, capa con remapeo de tiempo.
 0. **2.0 En vivo (lo primero):** Dinámico sobre una bola y Fijo sobre una rampa → la bola cae sin pulsar Simular y sin
    claves; mover la rampa → se recalcula al soltar; reproducir con desenfoque de movimiento; guardar, reabrir en el otro
    sistema (Mac ↔ Windows) y renderizar; 100 partículas: tiempo de reproducción/RAM previa; Hornear claves; Borrar.
+   Deshacer tras un recálculo automático (debe quedarse quieto y dejar deshacer el cambio anterior); proyecto antiguo
+   con motor de expresiones heredado (Ajustes del proyecto › Expresiones).
 
 1. **AE-8 pasos 1–3** (Dinámico → Fijo a mitad → Dinámico): es el flujo con más lógica propia (congelar, recuperar claves,
    desplegable de Controles de efectos) y el modelo no puede probar `setPropertyParameters` real.
@@ -496,7 +515,7 @@ emojis, capa con remapeo de tiempo.
 
 ## Siguiente acción
 
-1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-2.0.0.zxp` sobre una instalación con 1.3.0 o anterior
+1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-2.1.0.zxp` sobre una instalación con 1.3.0 o anterior
    (mismo id `com.eneko.gravedad`) en macOS y Windows con ZXP Installer, comprobar que el panel abre desde
    Ventana › Extensiones › Gravedad y ejecutar la selección corta de arriba y después AE-1 … AE-8 en AE 2022, 2025 y 2027. Anotar aquí cada resultado.
 2. Mientras tanto (ejecutable aquí): casos abiertos por orden de frecuencia (fallos conocidos re-ejecutados con 1.4.1):

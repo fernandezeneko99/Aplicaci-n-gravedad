@@ -314,6 +314,8 @@ function restore(project, snap) {
   }
 }
 MockAE.undoStack = [];
+// Cambio del usuario que After guarda en el historial (mover una capa en el visor...).
+MockAE.edit = function (project, name, fn) { MockAE.undoStack.push({ name, snap: snapshot(project) }); fn(); };
 MockAE.undo = function (project) { const u = MockAE.undoStack.pop(); if (!u) throw Error('nada que deshacer'); restore(project, u.snap); return u.name; };
 
 // Crea un contexto con `app` y los globales de ExtendScript y carga gravedad.jsx.

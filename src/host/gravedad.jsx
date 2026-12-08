@@ -7,7 +7,7 @@ if (typeof JSON === 'undefined') $.evalFile(new File(new File($.fileName).parent
 $.evalFile(new File(new File($.fileName).parent.fsName + '/geometry.jsx'));
 
 var Gravedad = (function () {
-  var VERSION = '2.0.0';
+  var VERSION = '2.1.0';
   var TAG = { world: 'gravedad:mundo', force: 'gravedad:fuerza', emitter: 'gravedad:emisor', particle: 'gravedad:particula:', sample: 'gravedad-forma de ejemplo' };
   var N = {
     type: 'Gravedad \u00b7 Tipo', shape: 'Gravedad \u00b7 Forma', density: 'Gravedad \u00b7 Densidad', friction: 'Gravedad \u00b7 Fricci\u00f3n', bounce: 'Gravedad \u00b7 Rebote',
@@ -227,7 +227,7 @@ var Gravedad = (function () {
     var c = comp(true), info = simInfo(c);
     var sig = readOnly(function () { return signature(c); });
     if (!info) return { comp: c.id, sim: false, sig: sig };
-    return { comp: c.id, sim: true, live: info.live, sig: sig, stale: sig !== info.sig || frameCount(c) !== info.frames || Math.abs(info.start - c.workAreaStart) > 1e-6 };
+    return { comp: c.id, sim: true, live: info.live, sig: sig, simSig: info.sig + '@' + info.date + '@' + info.frames, stale: sig !== info.sig || frameCount(c) !== info.frames || Math.abs(info.start - c.workAreaStart) > 1e-6 };
   }
   function selectionInfo(c) {
     var sel = c.selectedLayers, out = [];

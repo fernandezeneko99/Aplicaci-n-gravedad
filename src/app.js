@@ -1,7 +1,7 @@
 /* Gravedad · panel. Orquesta After (host/gravedad.jsx), el motor (engine/*.js) y el medidor (meter.js). */
 (function () {
   'use strict';
-  var VERSION = '2.0.0';
+  var VERSION = '2.1.0';
   var $ = function (id) { return document.getElementById(id); };
   var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
   var deepInfo = null, busy = false, simulating = false, cancelRequested = false, simStarted = 0, last = null, summary = null, playing = false, raf = 0;
@@ -239,7 +239,7 @@
   $('walls').onchange = function () { worldChange({ walls: this.checked }, this.checked ? 'Paredes · el suelo y los lados de la composición contienen los objetos.' : 'Sin paredes · los objetos pueden salir de la composición.'); };
   $('clear').onclick = function () {
     run(async function () {
-      var d = await call('clear'); paint(d); last = null; holdLive = true; showViewer(false); meter.set({ contacts: [] });
+      var d = await call('clear'); paint(d); last = null; holdLive = true; knownSim = null; showViewer(false); meter.set({ contacts: [] });
       if (d.legacy && d.legacy.length) warnings(['Sin datos para distinguir sus claves de las tuyas (versión anterior, capa duplicada o nulo de mundo borrado); no se han tocado: ' + d.legacy.join(', ') + '. Usa Ctrl/Cmd+Z o bórralas a mano.']);
       status(d.cleared || d.removed ? 'Simulación borrada: ' + plural(d.cleared, 'capa', 'capas') + ' en su pose de partida' + (d.removed ? ' y ' + plural(d.removed, 'partícula eliminada', 'partículas eliminadas') : '') + '.' : 'No había simulación que borrar.', 'ok');
     });
@@ -309,7 +309,7 @@
       if (auto && !done) autoFailed = autoSig;
       simulating = false; cancelRequested = false;
       $('simulate').classList.remove('running'); $('simLabel').textContent = 'Simular';
-      autoSig = ''; autoSeen = 0;
+      autoSig = ''; autoSeen = 0; knownSim = null;
       $('simulate').setAttribute('data-hint', SIM_HINT);
       meter.set({ running: null });
       return refresh(false, true);
@@ -506,7 +506,7 @@
   }
   // En vivo: si la escena cambió (capa movida, material, mundo, área de trabajo...) se espera a que la firma quede quieta
   // un momento (soltar el ratón) y se recalcula sola. Una simulación fallida no se repite hasta que algo cambie.
-  var autoSig = '', autoSeen = 0, autoFailed = '', lastLiveCheck = 0, holdLive = false, lastTime = null, liveCost = 0;
+  var autoSig = '', autoSeen = 0, autoFailed = '', lastLiveCheck = 0, holdLive = false, knownSim = null, lastTime = null, liveCost = 0;
   async function liveCheck() {
     var now = Date.now();
     // Escenas grandes: la comprobación cuesta más en After, así que se espacia (como mucho ~1/8 del tiempo ocupado).
@@ -519,6 +519,15 @@
     // Sin simulación previa solo arranca si hay algo que mover; una horneada se convierte a vivo al encender En vivo.
     var need = c.sim ? c.stale || !c.live : bodies > 0;
     var sig = c.comp + '|' + c.sig + '|' + bodies;
+    // La simulación guardada cambió sin que la escribiera el panel: Deshacer/Rehacer de After (o se cambió de
+    // composición). Volver a simular ahora desharía el Deshacer y el usuario no podría retroceder más allá: se espera
+    // a que la escena cambie de verdad.
+    var simNow = c.comp + '|' + (c.sim ? c.simSig : 'ninguna');
+    if (knownSim !== null && simNow !== knownSim && knownSim.split('|')[0] === String(c.comp)) {
+      autoFailed = sig; autoSig = '';
+      status('Deshecho. En vivo espera a que cambies algo para volver a calcular (o pulsa Simular).', 'hint');
+    }
+    knownSim = simNow;
     // Tras Borrar no se vuelve a simular sola hasta que la escena cambie.
     if (holdLive) { holdLive = false; if (!c.sim) { autoFailed = sig; return; } }
     if (!need) { autoSig = ''; return; }

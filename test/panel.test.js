@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
 const { chromium } = require('playwright');
-const { createHost } = require('./mock-ae.js');
+const { createHost, MockAE } = require('./mock-ae.js');
 const Raster = require('../src/engine/raster.js');
 
 const SRC = process.env.GRAVEDAD_SRC || path.join(__dirname, '..', 'src');
@@ -336,6 +336,43 @@ test('panel: en vivo se simula y recalcula solo, sin claves; hornear y borrar', 
     // ... hasta que algo cambia: mover la bola la vuelve a simular.
     ball.transform.position.setValue([450, 100]);
     await until(() => live(ball), 'volver a simular tras cambiar');
+    assert.deepStrictEqual(errors, []);
+  } finally { await browser.close(); }
+});
+
+// Deshacer con En vivo: Ctrl/Cmd+Z quita la re-simulación automática; el panel no debe volver a simular en el acto
+// (el usuario nunca podría deshacer su propio cambio). Espera a que la escena cambie de verdad.
+test('panel: en vivo, Deshacer no queda atrapado por la re-simulación automática', { timeout: 90000 }, async () => {
+  const { h, c, add } = scene();
+  add('Bola', ELLIPSE, [120, 120], [500, 120]);
+  const ramp0 = add('Rampa', RECT, [700, 40], [640, 520]); ramp0.transform.rotation.setValue(12);
+  c.layer(2).selected = true; h.call('assign', { mode: 'dynamic' }); c.layer(2).selected = false;
+  ramp0.selected = true; h.call('assign', { mode: 'fixed' }); ramp0.selected = false;
+  const ball = () => c._layers.find((l) => l.name === 'Bola'), ramp = () => c._layers.find((l) => l.name === 'Rampa');
+  const { browser, page, errors } = await open(h, null, 0, true);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const until = async (fn, what) => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > 15000) throw Error('no llegó: ' + what); await sleep(50); } };
+  const sims = () => MockAE.stats.undoGroups.filter((n) => n === 'Gravedad · En vivo').length;
+  try {
+    await until(() => /Gravedad en vivo/.test(ball().transform.position.expression), 'primera simulación');
+    await sleep(600);
+    const expr0 = ball().transform.position.expression;
+    MockAE.edit(h.project, 'Girar rampa', () => ramp().transform.rotation.setValue(-12));
+    await until(() => ball().transform.position.expression !== expr0, 'recalcular tras girar');
+    await sleep(600);
+    const n = sims();
+    assert.strictEqual(MockAE.undo(h.project), 'Gravedad · En vivo');
+    await sleep(1500);
+    assert.strictEqual(sims(), n, 'no vuelve a simular tras deshacer');
+    assert.match(await text(page, '#status'), /[Dd]eshe/);
+    // Segundo Deshacer: el giro de la rampa. Todo vuelve a la primera simulación, sin recalcular.
+    assert.strictEqual(MockAE.undo(h.project), 'Girar rampa');
+    await sleep(1500);
+    assert.strictEqual(sims(), n);
+    assert.strictEqual(ball().transform.position.expression, expr0);
+    // Un cambio nuevo vuelve a recalcular.
+    ramp().transform.rotation.setValue(5);
+    await until(() => sims() > n, 'recalcular tras un cambio nuevo');
     assert.deepStrictEqual(errors, []);
   } finally { await browser.close(); }
 });
