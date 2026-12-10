@@ -438,6 +438,16 @@ frente a 3,3–3,6 s) y bajar el tope de corrección por iteración a 1–4 px (
   - Nuevo: partículas con **Crecer al nacer** y **Encoger al morir** (en vivo y horneado con la misma curva, 25 y 30 fps).
   - `npm test` 360/360; `Gravedad-2.1.0.zxp` firma válida, idéntico a `src/`, panel desde el paquete 16/16.
 
+- Sesión 7 (2.1.0 → 2.1.1): **informe del usuario en After real: «nada funciona»** (Dinámico no hace nada, las capas
+  no se mueven al reproducir; las partículas como muchas capas no son lo que espera). Sin After aquí no se puede
+  reproducir. Hipótesis principal: el script no carga en ExtendScript. Única sintaxis nueva desde la 1.4.1 (la última que
+  cargó): una expresión regular literal que empieza por barras dobles; sustituida por indexOf y prueba que lo impide.
+  Además: errores del panel visibles en rojo; botón **Diagnóstico** (autoprueba real en After: JSON, motor de expresiones,
+  archivo temporal, composición activa, escribir/evaluar/quitar expresiones en una composición temporal que se borra;
+  más versiones de After/CEP y últimos errores, para copiar); si En vivo falla en todas las capas se escriben claves y se
+  avisa; `?v=` en los archivos del panel y aviso si el HTML y el JS son de versiones distintas (caché de CEP).
+  `npm test` 364/364. **Pendiente: informe de Diagnóstico del usuario.**
+
 ## Resultados por capa de verificación (2.0.0)
 
 | Capa | Qué | Resultado | Dónde |
@@ -515,7 +525,7 @@ emojis, capa con remapeo de tiempo.
 
 ## Siguiente acción
 
-1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-2.1.0.zxp` sobre una instalación con 1.3.0 o anterior
+1. **Necesita intervención (entorno con After Effects):** instalar `dist/Gravedad-2.1.1.zxp` sobre una instalación con 1.3.0 o anterior
    (mismo id `com.eneko.gravedad`) en macOS y Windows con ZXP Installer, comprobar que el panel abre desde
    Ventana › Extensiones › Gravedad y ejecutar la selección corta de arriba y después AE-1 … AE-8 en AE 2022, 2025 y 2027. Anotar aquí cada resultado.
 2. Mientras tanto (ejecutable aquí): casos abiertos por orden de frecuencia (fallos conocidos re-ejecutados con 1.4.1):

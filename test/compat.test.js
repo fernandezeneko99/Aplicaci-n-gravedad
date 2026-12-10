@@ -35,3 +35,13 @@ test('host: sin números de comando de menú ni dependencias de app.version (cam
     assert.ok(!/app\.version/.test(t), f + ' depende de app.version');
   }
 });
+
+// ExtendScript (el motor de scripts de After) no es un analizador ES3 estándar: se evitan construcciones que no están
+// en la 1.4.1, la última versión cargada en After real. Regex literales con barras dobles: sustituidas por indexOf.
+test('host: sin expresiones regulares literales con barras dobles (riesgo de carga en ExtendScript)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'host', 'gravedad.jsx'), 'utf8');
+  const acorn = require('acorn'), walk = require('acorn-walk');
+  const bad = [];
+  walk.full(acorn.parse(src, { ecmaVersion: 3, locations: true }), (n) => { if (n.type === 'Literal' && n.regex && /\\\/\\\//.test(n.regex.pattern)) bad.push(n.loc.start.line + ': /' + n.regex.pattern + '/'); });
+  assert.deepStrictEqual(bad, []);
+});

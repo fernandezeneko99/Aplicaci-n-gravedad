@@ -376,3 +376,21 @@ test('panel: en vivo, Deshacer no queda atrapado por la re-simulación automáti
     assert.deepStrictEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test('panel: Diagnóstico prueba After y prepara un informe para copiar', { timeout: 30000 }, async () => {
+  const { h } = scene();
+  const { browser, page, errors } = await open(h);
+  try {
+    await waitText(page, '#compChip', /Escena/);
+    await page.click('#help summary');
+    await page.$eval('#diag', (b) => b.click());
+    await page.waitForFunction(() => /Últimos errores/.test(document.getElementById('diagOut').value), null, { timeout: 15000 })
+    const rep = await page.inputValue('#diagOut');
+    assert.match(rep, /Panel: 2\.1\.1 · HTML: 2\.1\.1/);
+    assert.match(rep, /Script de After: 2\.1\.1 · todo bien/);
+    assert.match(rep, /✓ Expresión de posición en vivo: 40, 50/);
+    assert.match(rep, /✓ Archivo temporal del panel/);
+    assert.ok(!(await page.isHidden('#diagCopy')));
+    assert.deepStrictEqual(errors, []);
+  } finally { await browser.close(); }
+});

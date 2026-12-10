@@ -1,7 +1,7 @@
 # Gravedad 2.1 · motor de física 2D en vivo para After Effects
 
 Extensión (panel CEP) con **motor de física incluido**: no necesita plugins compilados, así que el mismo
-`Gravedad-2.1.0.zxp` funciona en **macOS y Windows** (After Effects 2022 o posterior, incluido After Effects 2027).
+`Gravedad-2.1.1.zxp` funciona en **macOS y Windows** (After Effects 2022 o posterior, incluido After Effects 2027).
 
 La física se calcula en el panel (Box2D vía [planck.js](https://github.com/piqnt/planck.js), MIT).
 
@@ -17,19 +17,19 @@ retocarla a mano; **Borrar** deja cada capa exactamente como estaba.
 
 1. Si tienes **Gravedad Nativa 0.6.x**, desinstálala primero (usa otro identificador y quedaría un panel roto).
    La 0.5.0 se sustituye sola.
-2. Instala `Gravedad-2.1.0.zxp` con un instalador de ZXP (por ejemplo *ZXP Installer* de aescripts, gratuito), o con
+2. Instala `Gravedad-2.1.1.zxp` con un instalador de ZXP (por ejemplo *ZXP Installer* de aescripts, gratuito), o con
    el instalador de Adobe desde la terminal:
    - macOS:
      ```bash
-     "/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/MacOS/UnifiedPluginInstallerAgent" --install ~/Downloads/Gravedad-2.1.0.zxp
+     "/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/MacOS/UnifiedPluginInstallerAgent" --install ~/Downloads/Gravedad-2.1.1.zxp
      ```
    - Windows (PowerShell):
      ```bash
-     & "C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "$HOME\Downloads\Gravedad-2.1.0.zxp"
+     & "C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent\UnifiedPluginInstallerAgent.exe" /install "$HOME\Downloads\Gravedad-2.1.1.zxp"
      ```
 3. Reinicia After Effects y abre **Ventana › Extensiones › Gravedad**.
 
-Instalación manual (alternativa): descomprime `Gravedad-2.1.0-carpeta.zip` y copia la carpeta `Gravedad` a
+Instalación manual (alternativa): descomprime `Gravedad-2.1.1-carpeta.zip` y copia la carpeta `Gravedad` a
 `~/Library/Application Support/Adobe/CEP/extensions/` (macOS) o `%APPDATA%\Adobe\CEP\extensions\` (Windows).
 
 ## Uso
@@ -95,7 +95,7 @@ npm test
 npm run build
 ```
 ```bash
-python3 tools/verify_zxp.py --strict dist/Gravedad-2.1.0.zxp
+python3 tools/verify_zxp.py --strict dist/Gravedad-2.1.1.zxp
 ```
 
 - `src/` es la extensión tal cual se empaqueta. `src/host/*.jsx` es ExtendScript (ES3, solo ASCII: `node tools/ascii-jsx.js`).

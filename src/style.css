@@ -161,3 +161,5 @@ input:disabled,button:disabled,select:disabled{cursor:not-allowed}
 /* Paneles estrechos. */
 @media (max-width:330px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.sim-head{grid-template-columns:1fr}.row.three{grid-template-columns:1fr 1fr}.row.three #bake{grid-column:1/3}}
 @media (max-width:270px){.top{grid-template-columns:1fr;justify-items:start}.world{justify-content:flex-start}}
+.diag{padding-top:0}
+#diagOut{width:100%;font:.68rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);background:#141416;border:1px solid var(--edge);border-radius:var(--r);padding:.4rem;resize:vertical}

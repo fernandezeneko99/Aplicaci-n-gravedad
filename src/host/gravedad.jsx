@@ -7,7 +7,7 @@ if (typeof JSON === 'undefined') $.evalFile(new File(new File($.fileName).parent
 $.evalFile(new File(new File($.fileName).parent.fsName + '/geometry.jsx'));
 
 var Gravedad = (function () {
-  var VERSION = '2.1.0';
+  var VERSION = '2.1.1';
   var TAG = { world: 'gravedad:mundo', force: 'gravedad:fuerza', emitter: 'gravedad:emisor', particle: 'gravedad:particula:', sample: 'gravedad-forma de ejemplo' };
   var N = {
     type: 'Gravedad \u00b7 Tipo', shape: 'Gravedad \u00b7 Forma', density: 'Gravedad \u00b7 Densidad', friction: 'Gravedad \u00b7 Fricci\u00f3n', bounce: 'Gravedad \u00b7 Rebote',
@@ -804,17 +804,23 @@ var Gravedad = (function () {
   // (el desenfoque de movimiento sigue funcionando) y usa el valor de debajo como pose de partida: mover la capa en el
   // visor cambia ese valor y el panel vuelve a simular. Si la propiedad ya tenia una expresion, se guarda codificada en
   // la primera linea y Borrar la devuelve.
-  var LIVE = '// Gravedad en vivo';
+  var LIVE = '/' + '/ Gravedad en vivo';
   // Por la cabecera, este activa o no: After desactiva la expresion que rechaza y tambien hay que poder quitarla.
   function isLive(p) { try { return !!p && p.canSetExpression && String(p.expression).indexOf(LIVE) === 0; } catch (e) { return false; } }
   function num(v) { var r = Math.round(v * 100) / 100; return String(r === 0 ? 0 : r); }
   // Instantes (segundos) con mas precision: 1/30 s redondeado a centesimas se desplazaria medio fotograma.
   function numT(v) { var r = Math.round(v * 1e5) / 1e5; return String(r === 0 ? 0 : r); }
   function previousExpression(p) {
-    if (isLive(p)) { var m = /^\/\/ Gravedad en vivo[^\n]*\n\/\/ antes:([^\n]*)/.exec(String(p.expression)); return m ? decodeURIComponent(m[1]) : ''; }
+    // Sin expresiones regulares (en ExtendScript una con barras dobles puede romper la carga del script).
+    if (isLive(p)) {
+      var src = String(p.expression), tag = '\n' + '/' + '/ antes:', at0 = src.indexOf(tag);
+      if (at0 < 0) return '';
+      var rest = src.substring(at0 + tag.length), nl = rest.indexOf('\n');
+      try { return decodeURIComponent(nl < 0 ? rest : rest.substring(0, nl)); } catch (eD) { return ''; }
+    }
     try { return p.expressionEnabled && p.expression !== '' ? '1' + p.expression : (p.expression !== '' ? '0' + p.expression : ''); } catch (e) { return ''; }
   }
-  function header(kept) { return LIVE + ' \u00b7 la escribe el panel; Borrar la quita\n// antes:' + encodeURIComponent(kept) + '\n'; }
+  function header(kept) { return LIVE + ' \u00b7 la escribe el panel; Borrar la quita\n' + '/' + '/ antes:' + encodeURIComponent(kept) + '\n'; }
   // Tabla con un valor por fotograma: d[k*stride + c]. Antes del primer fotograma y despues del ultimo se mantiene.
   function frameLookup(start, fps, from, data, stride) {
     return 'var s=' + String(Math.round(start * 1e6) / 1e6) + ',f=' + fps + ',o=' + from + ',w=' + stride + ',d=[' + data.join(',') + '];\n' +
@@ -1250,6 +1256,55 @@ var Gravedad = (function () {
     });
   }
 
+  // ---------- Diagnostico: prueba en el After real lo que el panel necesita y devuelve un informe ----------
+  function selftest(arg) {
+    var out = [], allOk = true, c = null, l = null;
+    function step(name, fn) {
+      try { var r = fn(); out.push({ name: name, ok: true, info: r === undefined || r === null ? '' : String(r) }); return true; }
+      catch (e) { allOk = false; out.push({ name: name, ok: false, info: String(e && e.message ? e.message : e) + (e && e.line ? ' (l\u00ednea ' + e.line + ')' : '') }); return false; }
+    }
+    step('JSON en ExtendScript', function () { return JSON.stringify(JSON.parse('{"a":[1,2]}')); });
+    step('Motor de expresiones del proyecto', function () { return app.project.expressionEngine; });
+    if (arg.file) step('Archivo temporal del panel', function () {
+      Gravedad._incoming = null; $.evalFile(new File(arg.file));
+      var v = Gravedad._incoming; Gravedad._incoming = null;
+      if (!v || v.prueba !== 42) throw Error('contenido inesperado');
+      return 'se lee bien';
+    });
+    step('Composici\u00f3n activa', function () {
+      var a = app.project.activeItem;
+      if (!(a instanceof CompItem)) return 'ninguna abierta';
+      var ch = changed();
+      return a.name + ' \u00b7 ' + a.numLayers + ' capas \u00b7 ' + (ch.sim ? 'simulada' + (ch.live ? ' en vivo' : ' con claves') + (ch.stale ? ', desactualizada' : ', al d\u00eda') : 'sin simular');
+    });
+    app.beginUndoGroup('Gravedad \u00b7 Diagn\u00f3stico');
+    try {
+      if (step('Crear composici\u00f3n de prueba', function () { c = app.project.items.addComp(NAMES.temp, 200, 200, 1, 2, 25); return 'ok'; }) &&
+          step('Crear capa de prueba', function () { l = c.layers.addNull(); return 'ok'; })) {
+        var tr = l.property('ADBE Transform Group'), P = tr.property('ADBE Position'), R = tr.property('ADBE Rotate Z');
+        var xy = [10, 20, 30, 40, 50, 60], ang = [0, 10, 20];
+        // A 0,06 s (fotograma 1,5): mitad entre (30,40) y (50,60) = (40,50); giro 15.
+        step('Expresi\u00f3n de posici\u00f3n en vivo', function () {
+          setLive(P, frameLookup(0, 25, 0, xy, 2) + 'var x=d[i]+(d[j]-d[i])*u,y=d[i+1]+(d[j+1]-d[i+1])*u,q=hasParent?parent.fromComp([x,y]):[x,y];\n' + 'value.length>2?[q[0],q[1],value[2]]:[q[0],q[1]]');
+          var v = P.valueAtTime(0.06, false);
+          if (Math.abs(v[0] - 40) > 0.01 || Math.abs(v[1] - 50) > 0.01) throw Error('da ' + v[0] + ', ' + v[1] + ' (deber\u00eda dar 40, 50)');
+          return v[0] + ', ' + v[1];
+        });
+        step('Expresi\u00f3n de rotaci\u00f3n en vivo', function () {
+          setLive(R, frameLookup(0, 25, 0, ang, 1) + 'value+d[i]+(d[j]-d[i])*u');
+          var v = R.valueAtTime(0.06, false);
+          if (Math.abs(v - 15) > 0.01) throw Error('da ' + v + ' (deber\u00eda dar 15)');
+          return v;
+        });
+        step('Quitar las expresiones', function () { unLiveLayer(l); if (isLive(P) || isLive(R)) throw Error('siguen puestas'); return 'ok'; });
+      }
+    } finally {
+      try { if (c) c.remove(); } catch (eR) { out.push({ name: 'Borrar composici\u00f3n de prueba', ok: false, info: String(eR.message) }); allOk = false; }
+      app.endUndoGroup();
+    }
+    return { ok: allOk, version: VERSION, steps: out };
+  }
+
   function selectBodies(arg) {
     var c = comp(), list = [];
     for (var i = 1; i <= c.numLayers; i++) { var l = c.layer(i); if (isBody(l) && (!arg.mode || bodyType(l) === arg.mode)) list.push(l); }
@@ -1285,6 +1340,7 @@ var Gravedad = (function () {
     live: function (raw) { return wrap(live, raw); },
     changed: function (raw) { return wrap(changed, raw); },
     clear: function (raw) { return wrap(clear, raw); },
+    selftest: function (raw) { return wrap(selftest, raw); },
     select: function (raw) { return wrap(selectBodies, raw); }
   };
 }());

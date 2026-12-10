@@ -268,3 +268,33 @@ test('partículas: crecer al nacer y encoger al morir, iguales en vivo y hornead
     }
   }
 });
+
+// Diagnóstico: la autoprueba del host pasa en el modelo y no deja nada en el proyecto.
+test('diagnóstico: la autoprueba del host pasa y no deja composiciones ni capas', async () => {
+  const { h, c } = await scene();
+  const items = h.project.numItems, layers = c.numLayers;
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gravedad-diag-')), f = path.join(d, 'diagnostico.jsx');
+  fs.writeFileSync(f, 'Gravedad._incoming = {"prueba":42};\n');
+  const r = ok(h.call('selftest', { file: f }));
+  assert.ok(r.ok, JSON.stringify(r.steps));
+  assert.ok(r.steps.length >= 8);
+  assert.strictEqual(h.project.numItems, items); assert.strictEqual(c.numLayers, layers);
+  // Con una expresión que After rechaza, la autoprueba lo dice.
+  MockAE.rejectExpressions = /d=\[10,20/;
+  try { const bad = ok(h.call('selftest', {})); assert.ok(!bad.ok && bad.steps.some((s) => !s.ok && /posici/.test(s.name)), JSON.stringify(bad.steps)); }
+  finally { MockAE.rejectExpressions = null; }
+  assert.strictEqual(h.project.numItems, items);
+});
+
+// Si After no acepta ninguna expresión, la simulación se escribe en claves y se avisa: la escena se mueve igualmente.
+test('vivo: si After rechaza todas las expresiones, se escriben claves y se avisa', async () => {
+  const { h, c, ball, box } = await scene();
+  MockAE.rejectExpressions = /Gravedad en vivo/;
+  try {
+    const out = await Pipeline.simulate(io(h));
+    assert.ok(out.summary.fallback, 'cambio a claves');
+    assert.ok(ball.transform.position.numKeys > 20 && box.transform.position.numKeys > 20);
+    assert.ok(out.warnings.some((w) => /En vivo no funcionó/.test(w)), JSON.stringify(out.warnings));
+    for (const l of [ball, box]) assert.ok(!/Gravedad en vivo/.test(l.transform.position.expression));
+  } finally { MockAE.rejectExpressions = null; }
+});

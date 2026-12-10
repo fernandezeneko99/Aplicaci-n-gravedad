@@ -1,7 +1,17 @@
 /* Gravedad · panel. Orquesta After (host/gravedad.jsx), el motor (engine/*.js) y el medidor (meter.js). */
 (function () {
   'use strict';
-  var VERSION = '2.1.0';
+  // Cualquier error del panel se ve (en rojo) y queda en el informe de Diagnóstico.
+  var errorLog = [];
+  function logError(msg) { errorLog.push(new Date().toTimeString().slice(0, 8) + ' ' + msg); if (errorLog.length > 25) errorLog.shift(); }
+  function showFatal(msg) {
+    logError(msg);
+    var s = document.getElementById('status');
+    if (s) { s.textContent = 'Error del panel: ' + msg + ' · Pulsa Diagnóstico (Guía rápida) y envía el informe.'; s.className = 'error'; }
+  }
+  window.addEventListener('error', function (e) { showFatal((e.message || 'error') + (e.filename ? ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')' : '')); });
+  window.addEventListener('unhandledrejection', function (e) { showFatal(e.reason && e.reason.message ? e.reason.message : String(e.reason)); });
+  var VERSION = '2.1.1';
   var $ = function (id) { return document.getElementById(id); };
   var all = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
   var deepInfo = null, busy = false, simulating = false, cancelRequested = false, simStarted = 0, last = null, summary = null, playing = false, raf = 0;
@@ -57,7 +67,7 @@
     if (!loaded) loaded = env.evalScript('typeof Gravedad === "object" ? Gravedad.VERSION : "none"').then(function (v) {
       if (v === VERSION) return;
       var file = env.root + '/host/gravedad.jsx';
-      return env.evalScript('try { $.evalFile(new File(' + JSON.stringify(file) + ')); Gravedad.VERSION; } catch (e) { "error: " + e.message; }').then(function (r) {
+      return env.evalScript('try { $.evalFile(new File(' + JSON.stringify(file) + ')); Gravedad.VERSION; } catch (e) { "error: " + e.message + " (l\u00ednea " + e.line + ")"; }').then(function (r) {
         if (r !== VERSION) { loaded = null; throw Error('No se pudo cargar el script de Gravedad en After: ' + r); }
       });
     });
@@ -81,6 +91,7 @@
   var hintHold = { until: 0, el: null };
   function status(message, kind) {
     var s = $('status'); s.textContent = message; s.className = kind || ''; saved = null;
+    if (kind === 'error') logError(message);
     if (kind === 'ok' || kind === 'error') hintHold = { until: Date.now() + 4000, el: hovered };
   }
   function warnings(list) {
@@ -536,6 +547,32 @@
     if (now - autoSeen < (env.liveSettle || 400)) return;
     simulate({ live: true, auto: true });
   }
+
+  // ---------- Diagnóstico ----------
+  $('diag').onclick = async function () {
+    var lines = ['Gravedad · informe de diagnóstico', 'Panel: ' + VERSION + ' · HTML: ' + ((document.querySelector('meta[name=gravedad-version]') || {}).content || 'antiguo (caché)')];
+    var cep = window.__adobe_cep__;
+    try { var he = JSON.parse(cep.getHostEnvironment()); lines.push('After: ' + he.appName + ' ' + he.appVersion + ' · idioma ' + he.appLocale); } catch (e) { lines.push('After: sin datos (' + e.message + ')'); }
+    try { var api = JSON.parse(cep.getCurrentApiVersion()); lines.push('CEP: ' + api.major + '.' + api.minor + '.' + api.micro); } catch (e) { lines.push('CEP: sin datos'); }
+    lines.push('Navegador: ' + navigator.userAgent);
+    lines.push('Sistema: ' + navigator.platform + ' · En vivo: ' + (isLive() ? 'sí' : 'no') + ' · Node: ' + (env && env.tempDir ? 'sí (' + env.tempDir + ')' : 'no'));
+    $('diagOut').hidden = false; $('diagOut').value = lines.join('\n') + '\n\nProbando en After…';
+    try {
+      var file = env && env.tempDir ? await env.writeText('diagnostico.jsx', 'Gravedad._incoming = {"prueba":42};\n') : null;
+      var r = await call('selftest', { file: file });
+      lines.push('Script de After: ' + r.version + (r.ok ? ' · todo bien' : ' · CON FALLOS'));
+      r.steps.forEach(function (st) { lines.push((st.ok ? '  ✓ ' : '  ✗ ') + st.name + (st.info ? ': ' + st.info : '')); });
+    } catch (e) { lines.push('Script de After: NO SE PUDO USAR · ' + e.message); }
+    lines.push('', 'Últimos errores:'); lines = lines.concat(errorLog.length ? errorLog : ['  (ninguno)']);
+    $('diagOut').value = lines.join('\n'); $('diagCopy').hidden = false;
+  };
+  $('diagCopy').onclick = function () {
+    $('diagOut').select();
+    try { document.execCommand('copy'); status('Informe copiado: pégalo en el chat.', 'ok'); } catch (e) { status('Selecciona el texto del informe y cópialo con Ctrl/Cmd+C.', 'hint'); }
+  };
+  // index.html de otra versión = CEP está sirviendo archivos viejos de su caché.
+  var htmlVersion = (document.querySelector('meta[name=gravedad-version]') || {}).content;
+  if (env && htmlVersion !== VERSION) showFatal('el panel mezcla archivos de dos versiones (' + (htmlVersion || 'antigua') + ' y ' + VERSION + '). Cierra After, vuelve a instalar y ábrelo de nuevo.');
 
   $('version').textContent = VERSION;
   if (!env) status('Abre Gravedad dentro de After Effects (Ventana › Extensiones › Gravedad).', 'error');

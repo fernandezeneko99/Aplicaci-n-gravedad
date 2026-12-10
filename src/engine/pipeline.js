@@ -110,7 +110,17 @@
     // En vivo (io.live): expresiones con los datos, sin fotogramas clave. Si no, se hornea en claves.
     io.progress(0.92, io.live ? 'Actualizando la escena en After…' : 'Escribiendo fotogramas clave en After…', { phase: 'escribir' });
     var data = Scene.payload(host, result), file = await io.writeText('resultado-' + host.compId + '.jsx', Scene.script(data));
-    var summary = await io.call(io.live ? 'live' : 'apply', { file: file, signature: host.signature });
+    var arg = { file: file, signature: host.signature }, summary = null, liveError = null;
+    if (io.live) {
+      try { summary = await io.call('live', arg); } catch (e) { liveError = e.message; }
+      // Si After no acepta las expresiones (ninguna capa escrita habiendo cuerpos), se escriben claves: que se mueva.
+      var expected = Object.keys(data.bodies).length + data.particles.length;
+      if (liveError || (expected && !summary.written && !summary.created && !summary.reused && (summary.problems || []).length)) {
+        warnings.push('En vivo no funcionó en After (' + (liveError || summary.problems[0]) + '). Se han escrito fotogramas clave para que la escena se mueva; pulsa Diagnóstico en la Guía rápida y envía el informe.');
+        if (summary) (summary.problems || []).slice(1).forEach(function (p) { warnings.push(p); });
+        summary = await io.call('apply', arg); summary.fallback = true;
+      }
+    } else summary = await io.call('apply', arg);
     (summary.problems || []).forEach(function (p) { warnings.push(p); });
     var stats = { seconds: (now() - began) / 1000, frames: scene.frames, bodies: scene.bodies.length, particles: result.particles.length };
     io.progress(1, 'Listo', { phase: 'listo' });

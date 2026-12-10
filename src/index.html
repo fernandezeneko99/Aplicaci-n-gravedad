@@ -2,9 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="gravedad-version" content="2.1.1">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gravedad</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2.1.1">
 </head>
 <body>
 <main>
@@ -88,13 +89,18 @@
  </details>
 
  <details id="help" class="panel-section">
-  <summary><span>Guía rápida</span><small>4 pasos</small></summary>
+  <summary><span>Guía rápida</span><small>4 pasos · diagnóstico</small></summary>
   <ol class="section-body guide">
    <li><b>Elige capas</b> y pulsa <b>Dinámico</b> (caen) o <b>Fijo</b> (suelos, rampas). El contorno real se detecta solo.</li>
    <li><b>Ajusta</b> material, rebote o impulso en <i>Capas seleccionadas</i>, o en Controles de efectos de cada capa.</li>
    <li>Con <b>En vivo</b> la física se calcula sola y vive en expresiones: sin fotogramas clave. Mueve o cambia capas y se recalcula al soltar.</li>
    <li><b>Hornear claves</b> la convierte en fotogramas clave cuando quieras retocarla a mano. <b>Borrar</b> deja todo como estaba.</li>
   </ol>
+  <div class="section-body diag">
+   <button id="diag" class="small" data-hint="Prueba en tu After lo que necesita Gravedad (cargar su script, escribir y leer expresiones, archivos temporales) y prepara un informe para copiar y enviar.">Diagnóstico</button>
+   <textarea id="diagOut" readonly hidden rows="12" aria-label="Informe de diagnóstico"></textarea>
+   <button id="diagCopy" class="small" hidden>Copiar informe</button>
+  </div>
  </details>
 
  <small class="version">Gravedad · <span id="version"></span> · física Box2D (planck.js)</small>
@@ -103,12 +109,12 @@
  // CEP con Node expone module/exports: se ocultan para que los motores se registren como globales del panel.
  window.__cepModule = { module: window.module, exports: window.exports }; window.module = undefined; window.exports = undefined;
 </script>
-<script src="engine/planck.min.js"></script>
-<script src="engine/sim.js"></script>
-<script src="engine/scene.js"></script>
-<script src="engine/pipeline.js"></script>
+<script src="engine/planck.min.js?v=2.1.1"></script>
+<script src="engine/sim.js?v=2.1.1"></script>
+<script src="engine/scene.js?v=2.1.1"></script>
+<script src="engine/pipeline.js?v=2.1.1"></script>
 <script>window.module = window.__cepModule.module; window.exports = window.__cepModule.exports;</script>
-<script src="meter.js"></script>
-<script src="app.js"></script>
+<script src="meter.js?v=2.1.1"></script>
+<script src="app.js?v=2.1.1"></script>
 </body>
 </html>
